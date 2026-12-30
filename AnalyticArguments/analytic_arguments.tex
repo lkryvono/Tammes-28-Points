@@ -1,0 +1,1424 @@
+\documentclass[reqno,a4paper,11pt]{amsart}
+\addtolength{\hoffset}{-0.9cm}\addtolength{\textwidth}{1.8cm}
+\addtolength{\voffset}{-0.4cm}\addtolength{\textheight}{0.8cm}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={The Tammes problem for twenty-eight points and the arguments of the proof}}
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\emergencystretch=3em
+\raggedbottom
+\setlength{\tabcolsep}{5pt}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Sph}{\mathbb{S}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\Xs}{X^*}
+\DeclareMathOperator{\sign}{sign}
+% names of Lean, which may be broken after a dot
+\makeatletter
+\def\lean@parts#1.#2\@nil{\detokenize{#1}\ifx\relax#2\relax\else.\allowbreak\lean@parts#2\@nil\fi}
+\newcommand{\lean}[1]{{\ttfamily\lean@parts#1.\@nil}}
+\makeatother
+
+\begin{document}
+
+\title[The Tammes problem for twenty-eight points]{The Tammes problem for twenty-eight points\\ The arguments of the proof}
+\date{December 2026}
+\begin{abstract}
+We explain the Lean proof of the Tammes problem for $28$ points on the unit sphere.
+The greatest possible least distance is $39.3551435688\ldots^\circ$.
+Up to orthogonal transformations and relabelling, the best configurations
+share a core of $27$ points. The last point can move.
+The proof first bounds the angles of the triangles of a convex hull.
+We explain how these bounds restrict the triangulations to be considered,
+how a finite search accounts for all of them, and why several triangulations
+lead to the same rigid core.
+\end{abstract}
+\maketitle
+
+\section{The theorem}\label{sec:theorem}
+Let $\Sph^2=\{x\in\R^3:\|x\|=1\}$. For a family $Y=(y_0,\ldots,y_{27})$
+of points of $\Sph^2$ put
+\[
+ d(x,y)=\arccos\ip{x}{y},\qquad
+ d(Y)=\min_{i<j} d(y_i,y_j).
+\]
+We measure angles in radians unless we give them in degrees.
+We call two configurations congruent if one is obtained from the other
+by an orthogonal transformation of $\R^3$ and a permutation of the labels.
+
+\begin{theorem}\label{thm:main}
+There is a configuration $\Xs=(x_0^*,\ldots,x_{27}^*)$ with the following properties.
+Write $d^*=d(\Xs)$ and $c^*=\cos d^*$.
+\begin{enumerate}
+\item[(a)] For every configuration $Y$ of $28$ points, $d(Y)\le d^*$.
+\item[(b)] Equality holds precisely when $Y$ is congruent to a configuration
+consisting of the $27$ points $x_i^*$ with $i\ne20$ and one point of
+\[
+ A=\{y\in\Sph^2:\ d(y,x_i^*)\ge d^*\ \text{for every }i\ne20\}.
+\]
+The set $A$ contains every $y\in\Sph^2$ with $\|y-x_{20}^*\|\le 1/25000$.
+\item[(c)] Each coordinate of $\Xs$ differs by less than $10^{-11}$
+from the corresponding entry in Table~\ref{tab:points}.
+\item[(d)] We have
+\[
+\begin{aligned}
+ 39.3551435688^\circ &< d^* < 39.3551435689^\circ,\\
+ 0.773230262337863 &\le c^* \le 0.773230262338064 .
+\end{aligned}
+\]
+\item[(e)] For $i<j$ we have $d(x_i^*,x_j^*)=d^*$ exactly for the
+$52$ pairs of Table~\ref{tab:contacts}.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\caption{One best configuration, to within $10^{-11}$ in each coordinate.}
+\label{tab:points}
+\centering\small
+\begin{tabular}{rrrr}\toprule
+$i$ & First coordinate & Second coordinate & Third coordinate\\\midrule
+ 0 & 0.688413304299 & 0.162635656915 & -0.706849888989 \\
+ 1 & 0.910043684552 & -0.246936545813 & 0.332930675289 \\
+ 2 & 0.585656571556 & 0.809213786229 & 0.046684348226 \\
+ 3 & 0.756578337184 & 0.377153109825 & 0.534176704334 \\
+ 4 & 0.073471472777 & 0.266356183847 & -0.961070406377 \\
+ 5 & -0.860703429213 & -0.237745401529 & -0.450185218542 \\
+ 6 & 0.033535284878 & 0.907050009474 & 0.419685197478 \\
+ 7 & -0.587708337784 & -0.517169324642 & 0.622201574531 \\
+ 8 & 0.539534213798 & -0.803426934233 & 0.251809438843 \\
+ 9 & 0.387561831325 & -0.828705625800 & -0.403785602354 \\
+ 10 & -0.693608583568 & -0.720266499622 & -0.011104157941 \\
+ 11 & -0.273264290145 & -0.802199113258 & -0.530851401449 \\
+ 12 & -0.359689627728 & -0.245697238651 & -0.900142343535 \\
+ 13 & -0.900529087252 & 0.386165610420 & -0.199808619287 \\
+ 14 & -0.967195256286 & -0.145347343454 & 0.208344632683 \\
+ 15 & 0.494068804606 & -0.157743715997 & 0.854992945222 \\
+ 16 & -0.085540368272 & -0.992504675861 & 0.087277223776 \\
+ 17 & 0.321608500686 & 0.755687734439 & -0.570529596345 \\
+ 18 & -0.606193696038 & 0.739778391728 & 0.291988242942 \\
+ 19 & -0.466981586221 & 0.558694822787 & -0.685411039538 \\
+ 20 & 0.870687039075 & -0.365396133720 & -0.329225979305 \\
+ 21 & -0.167532218082 & -0.128819594646 & 0.977414174206 \\
+ 22 & 0.182022125070 & 0.438524955768 & 0.880093068461 \\
+ 23 & -0.208652176882 & 0.955872531279 & -0.206813860826 \\
+ 24 & 0.303455556360 & -0.361597742245 & -0.881567806874 \\
+ 25 & 0.053440393019 & -0.704826198842 & 0.707364229955 \\
+ 26 & -0.679853477338 & 0.210907645468 & 0.702365442227 \\
+ 27 & 0.958448276944 & 0.267575289394 & -0.098895727552 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{The contacts of the configuration in Table~\ref{tab:points}.}
+\label{tab:contacts}
+\centering\small
+\begin{tabular}{*{7}{c}}\toprule
+$(0, 4)$ & $(0, 24)$ & $(0, 27)$ & $(1, 3)$ & $(1, 8)$ & $(1, 15)$ & $(1, 27)$ \\
+$(2, 3)$ & $(2, 6)$ & $(2, 17)$ & $(2, 27)$ & $(3, 22)$ & $(3, 27)$ & $(4, 12)$ \\
+$(4, 17)$ & $(4, 19)$ & $(4, 24)$ & $(5, 10)$ & $(5, 12)$ & $(5, 13)$ & $(5, 14)$ \\
+$(6, 18)$ & $(6, 22)$ & $(6, 23)$ & $(7, 10)$ & $(7, 14)$ & $(7, 21)$ & $(7, 25)$ \\
+$(8, 9)$ & $(8, 16)$ & $(8, 25)$ & $(9, 11)$ & $(9, 24)$ & $(10, 11)$ & $(10, 14)$ \\
+$(10, 16)$ & $(11, 12)$ & $(11, 16)$ & $(12, 24)$ & $(13, 14)$ & $(13, 18)$ & $(13, 19)$ \\
+$(14, 26)$ & $(15, 21)$ & $(15, 22)$ & $(17, 23)$ & $(18, 23)$ & $(18, 26)$ & $(19, 23)$ \\
+$(21, 22)$ & $(21, 25)$ & $(21, 26)$ \\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection*{The shape of the configuration}
+Call the points with labels other than $20$ the \emph{core}.
+Draw about each point a cap of angular radius $d^*/2$.
+The interiors are disjoint by the triangle inequality. Two caps touch
+at the midpoint of a shortest arc between their centres precisely when
+the centres are at distance $d^*$. Counting the occurrences of each label
+in Table~\ref{tab:contacts}, we find four points with five contacts,
+fifteen with four and eight with three. Point $20$ has none.
+Moving this point in $A$ preserves the $52$ contacts of the core.
+The theorem allows further contacts at the boundary of $A$.
+
+\section{The plan of the proof}\label{sec:plan}
+The angular distance decreases as the inner product increases.
+For any finite family $Y$ and $s<1$, let $\operatorname{Sep}(s,Y)$ mean that all points of $Y$
+are unit vectors and that $\ip{y_i}{y_j}\le s$ whenever $i\ne j$.
+Throughout the search we use the rational bound
+\[
+ c_0=\frac{773231}{1000000},\qquad d_0=\arccos c_0 .
+\]
+We call $Y$ \emph{separated} if $\operatorname{Sep}(c_0,Y)$.
+Both ends of the interval for $c^*$ are below $c_0$.
+Thus the search includes every configuration at least as good as $\Xs$.
+Rounding the numerator down by one would lose this implication.
+
+The proof has two independent beginnings. A system of polynomial equations
+constructs $\Xs$ and $c^*$ (Section~\ref{sec:exist}). For the global
+argument take any separated $Y$. We will see that a further point cannot
+be added while preserving separation. The convex hull then gives a
+triangulation of the sphere with $78$ edges and $52$ triangular faces.
+These edges include the diagonals needed to triangulate the hull.
+They serve a different purpose from the $52$ contacts of the theorem.
+
+The angles about a vertex add to $2\pi$. Weight these equations, add
+inequalities expressing convexity along edges and rearrange the terms
+by faces. The resulting inequality is necessary for any realization of the
+triangulation. An upper bound for each term requires only a computation
+on one triangle. We use the inequality at three scales.
+\begin{enumerate}
+\item With weights chosen by degree and adjacency we bound the degrees
+and obtain five cases (Sections~\ref{sec:hull}--\ref{sec:degrees}).
+\item A search grows a partial triangulation one face at a time.
+Bounds for stars and for larger patches can exclude every completion at
+once. Sections~\ref{sec:search} and~\ref{sec:cuts} explain why every
+possible hull survives to a list, up to its numbering and orientation.
+\item With the whole triangulation known we can choose weights for each
+vertex and edge and restrict the edge lengths to successively smaller
+intervals (Sections~\ref{sec:cert}--\ref{sec:hard}).
+\end{enumerate}
+At the last stage the distinction between $c_0$ and $c^*$ matters.
+For three triangulations we retain boxes and show that any configuration
+in them satisfying $\operatorname{Sep}(c^*,Y)$ has the same core as $\Xs$.
+A local argument with the angle equations proves this without fixing
+the position of point $20$ (Sections~\ref{sec:near}--\ref{sec:angle}).
+
+\section{Saturated sets and the convex hull}\label{sec:hull}
+
+\subsection*{Saturated sets}
+A separated set $Y$ is \emph{saturated} if no further point can be added, that is, if for every point $n\in\Sph^2$ there is a point $y\in Y$ with $\ip{n}{y}>c_0$.
+
+\begin{lemma}\label{lem:saturated}
+(a) Every separated set is contained in a saturated separated set. (b) If there is no separated set with $29$ points, then every separated set with $28$ points is saturated.
+\end{lemma}
+\begin{proof}
+The open caps of radius $d_0/2$ around the points are disjoint. Each has the same positive area, and their total area is at most $4\pi$. Thus the number of points is bounded. Among the separated sets that contain the given one we choose one with the greatest number of points. No point can be added to it. This is (a). If a set with $28$ points were not saturated, we could add a point and obtain a separated set with $29$ points. This is (b).
+\end{proof}
+
+We show in Section~\ref{sec:exc} that there is no separated set with $29$ points. The proof uses the present section for saturated sets with an arbitrary number of points. So in the following let $Y$ be a saturated separated set with $\nu$ points.
+
+\subsection*{The hull}
+Let $P$ be the convex hull of $Y$. For $n\in\Sph^2$ let $h(n)=\max_{y\in Y}\ip{n}{y}$. Since $Y$ is saturated, $h(n)>c_0>0$ for all $n$. Hence every plane through the origin has points of $Y$ on both sides, and the origin is an interior point of the polytope $P$. All points of $Y$ are vertices of $P$, because a point of the sphere is not a convex combination of other points of the ball.
+
+Let $G$ be a facet of $P$, and let $n$ be its outer unit normal. The vertices $y$ of $G$ satisfy $\ip{n}{y}=h(n)$, so they lie on a circle with the spherical centre $n$ and the spherical radius $R=\arccos h(n)$, and
+\begin{equation}\label{eq:radius}
+  0<R<d_0 .
+\end{equation}
+All points of $Y$ have at least the distance $R$ from $n$. If $G$ has more than three vertices, we cut it into triangles by the diagonals from one of its vertices. In this way the surface of $P$ is divided into triangles whose vertices are the points of $Y$. The projection from the origin maps the surface of $P$ onto the sphere, since the origin is an interior point. We obtain a triangulation $M$ of the sphere with the vertex set $Y$. We call $M$ a \emph{hull triangulation} of $Y$. It is unique if all facets are triangles.
+
+The next lemma collects what we need. For a face $F$ of $M$ we write $n_F$ for the outer normal of the facet that contains it and $R_F$ for its circumradius, that is, the number $R$ of this facet. Unless we reverse the orientation explicitly, we name the corners of a face in the counterclockwise order seen from outside.
+
+\begin{lemma}\label{lem:hull}
+Let $M$ be a hull triangulation of a saturated separated set $Y$ with $\nu$ points.
+\begin{enumerate}
+\item[(a)] $M$ has $3\nu-6$ edges and $2\nu-4$ faces. The degree of a vertex, that is, the number of its edges, is at least $3$ and is also the number of the faces at this vertex. If $k_v$ is the degree of the vertex $v$, then
+\begin{equation}\label{eq:euler}
+  \sum_v(6-k_v)=12 .
+\end{equation}
+\item[(b)] For every face $F$ we have $0<R_F<d_0$. The corners of $F$ have the inner product $\cos R_F$ with $n_F$, and every other point $y$ of $Y$ satisfies $\ip{n_F}{y}\leq\cos R_F$.
+\item[(c)] If $a$ and $b$ are joined by an edge of $M$, then $2c_0^2-1<\ip{a}{b}\leq c_0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The neighbours at each vertex form a simple cycle, with one face for each successive pair. Thus the degree is at least $3$ and counts the incident faces. The remaining assertions of (a) follow from Euler's formula $V-E+F=2$ together with $3F=2E$. Summation over the vertices gives $\sum k_v=2E=6\nu-12$. Part (b) has been shown above. For (c) let $ab$ be an edge of the face $F$. The three corners of $F$ lie on a circle with the Euclidean radius $\sin R_F$, so $|a-b|\leq2\sin R_F<2\sin d_0$, because $d_0<\pi/2$. Therefore $\ip{a}{b}=1-\tfrac12|a-b|^2>1-2\sin^2d_0=2c_0^2-1$. The upper bound holds because $Y$ is separated.
+\end{proof}
+
+Instead of the inner product of an edge $e=ab$ we use the \emph{edge coordinate}
+\begin{equation}\label{eq:x}
+  x_e=\frac{c_0-\ip{a}{b}}{1-c_0},\qquad\text{so that}\quad 0\leq x_e<1+2c_0<3
+\end{equation}
+by Lemma~\ref{lem:hull}(c). It is $0$ if the two points have exactly the distance $d_0$, and it grows with the distance.
+
+\subsection*{Half angles}
+The faces of $M$ are plane triangles. Their projections to the sphere are spherical triangles. The angle of a spherical triangle is a complicated function of its sides. The following decomposition makes it a sum of two simple terms. For $0<R<\pi/2$ and $0<\gamma<\pi$ let
+\begin{equation}\label{eq:omega}
+  \omega(R,\gamma)=\arctan\frac{\cos\gamma}{\cos R\,\sin\gamma}\in\Bigl(-\frac{\pi}{2},\frac{\pi}{2}\Bigr).
+\end{equation}
+
+\begin{lemma}[half angles]\label{lem:half}
+Let $F=abc$ be a face of a hull triangulation, $R=R_F$, and let $\gamma_{ab}$, $\gamma_{bc}$, $\gamma_{ca}$ be the angles of the plane triangle $abc$ that lie opposite the sides $ab$, $bc$, $ca$. We write $\omega_{ab}=\omega(R,\gamma_{ab})$, and so on.
+\begin{enumerate}
+\item[(a)] $\gamma_{ab}+\gamma_{bc}+\gamma_{ca}=\pi$, and $\ip{a}{b}=1-2\sin^2R\,\sin^2\gamma_{ab}$.
+\item[(b)] The spherical triangle $abc$ has the angle $\omega_{ca}+\omega_{ab}$ at $a$.
+\item[(c)] If $ab$ is also a side of the face $F'$ and $\omega'_{ab}$ is the corresponding number for $F'$, then $\omega_{ab}+\omega'_{ab}\geq0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) The triangle is inscribed in a circle with the radius $\sin R$, so $|a-b|=2\sin R\sin\gamma_{ab}$, and $\ip{a}{b}=1-\frac12|a-b|^2$.
+
+(b) Let $n=n_F$, and let $\delta$ be the angular distance between $a$ and $b$. The three orthogonal unit vectors we use are $m=(a+b)/|a+b|$, the direction $k=(b-a)/|b-a|$, and the vector $u$ orthogonal to $a$ and $b$ with $\ip{u}{c}>0$. Then
+\[
+  a=\cos\tfrac\delta2\,m-\sin\tfrac\delta2\,k,\qquad b=\cos\tfrac\delta2\,m+\sin\tfrac\delta2\,k .
+\]
+Since $\ip{n}{a}=\ip{n}{b}=\cos R>0$, the vector $n$ is orthogonal to $k$, and $n=\cos t\,m+\sin t\,u$ with $|t|<\pi/2$ and
+\begin{equation}\label{eq:halfcos}
+  \cos R=\cos t\,\cos\tfrac\delta2 .
+\end{equation}
+The plane of the circle through $a,b,c$ has the normal $n$, and the centre of the circle is $\cos R\,n$. Its position relative to the midpoint $\cos\frac\delta2\,m$ of the chord $ab$ is
+\[
+  \cos R\,n-\cos\tfrac\delta2\,m=\cos\tfrac\delta2\,\sin t\,(\cos t\,u-\sin t\,m)
+\]
+by \eqref{eq:halfcos}. The unit vector $e=\cos t\,u-\sin t\,m$ lies in the plane of the circle, is orthogonal to the chord and points to the side of $c$, since we have $c-\cos\frac\delta2\,m=\alpha k+\beta e$ with some $\alpha,\beta$, and the product with $u$ gives $0<\ip{u}{c}=\beta\cos t$. By the theorem on inscribed angles the signed distance of the centre from the chord, positive on the side of $c$, is $\sin R\cos\gamma_{ab}$. Hence $\sin R\cos\gamma_{ab}=\cos\frac\delta2\sin t$, while half of the chord is $\sin R\sin\gamma_{ab}=\sin\frac\delta2$. With \eqref{eq:halfcos} we get
+\begin{equation}\label{eq:halftan}
+  \tan\omega_{ab}=\frac{\cos\gamma_{ab}}{\cos R\sin\gamma_{ab}}=\frac{\tan t}{\sin\frac\delta2}.
+\end{equation}
+
+Now we look at the directions at the point $a$ in the tangent plane of the sphere. The direction towards $b$ is $\sin\frac\delta2\,m+\cos\frac\delta2\,k$, and $u$ is orthogonal to it and points to the side of $c$. The components of $n$ in these two directions are $\cos t\sin\frac\delta2>0$ and $\sin t$. So the direction from $a$ towards $n$ arises from the direction towards $b$ by a rotation by the angle $\omega_{ab}$ towards $c$, where a negative angle means a rotation to the other side. In the same way the direction towards $n$ arises from the direction towards $c$ by a rotation by $\omega_{ca}$ towards $b$. If $\alpha\in(0,\pi)$ is the angle of the triangle at $a$, it follows that $\alpha-\omega_{ab}-\omega_{ca}$ is a multiple of $2\pi$. Since it lies between $-\pi$ and $2\pi$, it is $0$.
+
+(c) Let $d$ be the third corner of $F'$ and $n'=n_{F'}$. With the vectors $m$, $u$ from above and $u'=-u$ in the place of $u$ we have $n'=\cos t'\,m-\sin t'\,u$, and $\tan\omega'_{ab}=\tan t'/\sin\frac\delta2$. The two projected triangles meet along $ab$, so $d$ and $c$ lie on opposite sides of the plane through $0,a,b$. Let $\ip{d}{u}=-q$ with $q>0$ and $\ip{d}{m}=p$. The equation $\ip{n'}{d}=\ip{n'}{a}$ gives $p\cos t'+q\sin t'=\cos t'\cos\frac\delta2$, and Lemma~\ref{lem:hull}(b) for $F$ gives $\ip{n}{d}\leq\ip{n}{a}$, that is, $p\cos t-q\sin t\leq\cos t\cos\frac\delta2$. Therefore
+\[
+  -q\tan t\ \leq\ \cos\tfrac\delta2-p\ =\ q\tan t' ,
+\]
+and $\tan t+\tan t'\geq0$. By \eqref{eq:halftan} this means $\omega_{ab}+\omega'_{ab}\geq0$.
+\end{proof}
+
+Part (c) is the convexity of the hull at the edge $ab$. Equality holds exactly if the two faces lie in one plane, in particular if the edge is one of the diagonals by which we have cut a facet.
+
+\section{Bounds for one triangle}\label{sec:tile}
+
+The inequality of the next section is a sum of functions of single triangles. In this section we explain how such functions are bounded from above for all triangles that can occur, by the comparison of finitely many integers.
+
+\subsection*{Admissible triangles}
+Four numbers $R,\gamma_1,\gamma_2,\gamma_3$ describe an \emph{admissible triangle} if
+\begin{equation}\label{eq:adm}
+  0<R<d_0,\qquad \gamma_t>0,\qquad \gamma_1+\gamma_2+\gamma_3=\pi,\qquad x_t\geq0\qquad(t=1,2,3),
+\end{equation}
+where $x_t$ is the edge coordinate of the side $t$. By Lemma~\ref{lem:half}(a) and \eqref{eq:x},
+\begin{equation}\label{eq:xt}
+  1+x_t=\frac{2\sin^2R\,\sin^2\gamma_t}{1-c_0}.
+\end{equation}
+Every face of a hull triangulation gives an admissible triangle. We put $\omega_t=\omega(R,\gamma_t)$. A \emph{side function} is given by four numbers $W,n,q,b$ and has on the side $t$ the value
+\begin{equation}\label{eq:side}
+  (W+n\,x_t+q\,x_t^2)\,\omega_t+b\,x_t .
+\end{equation}
+For the numerical tests we use integers $W,n,q,b$, and we measure the sums of side functions in units of $2^{-16}$, so that the bounds are integers, too.
+
+\begin{definition}\label{def:bound}
+Let $f_1,f_2,f_3$ be side functions with integer coefficients and $M$ an integer. We write $\Phi(f_1,f_2,f_3)\leq M$ and speak of a \emph{triangle bound} if
+\[
+  2^{16}\sum_{t=1}^3\bigl((W_t+n_tx_t+q_tx_t^2)\,\omega_t+b_tx_t\bigr)\ \leq\ M
+  \qquad\text{for all admissible triangles.}
+\]
+\end{definition}
+
+If intervals for the numbers $x_1,x_2,x_3$ are given, we also use triangle bounds \emph{on these intervals}, which are required only for those admissible triangles whose edge coordinates lie in the intervals.
+
+\subsection*{Coordinates for the triangles}
+Let $s_0=\sin(d_0/2)$, so that $1-c_0=2s_0^2$. The condition $x_t\geq0$ implies $\sin R\geq s_0$, and we define $\theta\in(0,\pi/2]$ by $\sin\theta=s_0/\sin R$. By \eqref{eq:xt},
+\begin{equation}\label{eq:theta}
+  1+x_t=\frac{\sin^2\gamma_t}{\sin^2\theta},\qquad \cos R=\sqrt{1-\frac{s_0^2}{\sin^2\theta}} .
+\end{equation}
+The condition $x_t\geq0$ says that $\theta\leq\gamma_t\leq\pi-\theta$. The smallest of the three angles is at most $\pi/3$, so $\theta\leq\pi/3$, and we can write
+\begin{equation}\label{eq:prism}
+  \theta=\frac{\pi}{3}-z,\qquad \gamma_t=\theta+3z\beta_t,\qquad \beta_t\geq0,\qquad \beta_1+\beta_2+\beta_3=1 .
+\end{equation}
+The condition $R<d_0$ becomes $\sin\theta>s_0/\sin d_0=1/(2\cos(d_0/2))$, that is, $\cot^2\theta<1+2c_0$. Thus the admissible triangles are parametrized by a prism in which $z$ varies in an interval $[0,z_0)$ and $(\beta_1,\beta_2,\beta_3)$ in a triangle. The advantage of these coordinates is that the functions $\omega_t$, $x_t$, $x_t\omega_t$ and $x_t^2\omega_t$ depend only on $z$ and on the one coordinate $\beta_t$. At $z=0$ every choice of the $\beta_t$ describes the same equilateral triangle.
+
+\subsection*{The tables}
+We divide the interval for $\beta_t$ into $m$ equal parts, and a covering interval for $z$ into $K$ equal parts by the levels $0=z_0'<z_1'<\dots<z_K'$. The last level is so large that it lies outside the prism, $\cot^2(\pi/3-z_K')\geq1+2c_0$. The nodes are the pairs $(k,i)$ with $0\leq k\leq K$ and $0\leq i\leq m$. The node $(k,i)$ belongs to $z=z_k'$ and $\beta_t=i/m$. For each of the four functions $g\in\{\omega,\ x,\ x\omega,\ x^2\omega\}$ there are two integers $g^-_{k,i}$ and $g^+_{k,i}$ for each node. If $z=(1-\lambda)z'_k+\lambda z'_{k+1}$ and $\beta_t=(i+\rho)/m$ with $\lambda,\rho\in[0,1]$, we use the interpolation formula
+\[
+  I^\pm_g=(1-\lambda)\bigl((1-\rho)\,g^\pm_{k,i}+\rho\,g^\pm_{k,i+1}\bigr)+\lambda\bigl((1-\rho)\,g^\pm_{k+1,i}+\rho\,g^\pm_{k+1,i+1}\bigr).
+\]
+
+\begin{proposition}[the tables are correct]\label{prop:tables}
+For all $z\in[0,z_0)$ and all $\beta_t\in[0,1]$ the value of $g$ satisfies $I^-_g\leq2^{16}g\leq I^+_g$, for each of the four functions $g$.
+\end{proposition}
+
+The interpolation estimate is elementary. Let $e\geq0$. If a twice differentiable function $f$ on $[0,1]$ satisfies $f''\geq-8e$, then $f(\rho)+4e\rho^2$ is convex, and therefore
+\begin{equation}\label{eq:interp}
+  f(\rho)\leq(1-\rho)f(0)+\rho f(1)+4e\rho(1-\rho)\leq(1-\rho)f(0)+\rho f(1)+e .
+\end{equation}
+So a lower bound for the second derivative on a cell gives an upper bound for the error of the linear interpolation, and an upper bound for the second derivative gives a lower bound. This is used first in the direction of $z$, for fixed $\beta_t$, and then in the direction of $\beta_t$ on the two neighbouring levels. The second derivatives of the four functions are explicit rational expressions in the cell parameters, $\cot\gamma_t$, $\cot\theta$, $1/\cos R$ and $\omega_t$, and on every cell they are enclosed by interval arithmetic. The integer entries enclose the scaled values $2^{16}g$ at the node with enough allowance for interpolation on every incident cell.
+
+The values at the nodes are computed in the following way. The angles $\gamma_t$ of all nodes are $\pi/3$ plus multiples of one small angle, so $e^{i\gamma_t}$ is obtained by multiplications of complex numbers, and this gives $\cot\gamma_t$. The number $\cos R$ is a square root. For $\omega_t$ we put $P=\cot\gamma_t$ and $\kappa=\cos R$ and use
+\[
+  \omega_t=\arctan\frac{P}{\kappa}=\Bigl(\frac{\pi}{2}-\gamma_t\Bigr)+\arctan\frac{P(1-\kappa)}{\kappa+P^2},
+\]
+where the last argument is small enough for a short Taylor series. All operations are done with integers, and the rounding errors are bounded. The computation proves Proposition~\ref{prop:tables} for the tables of the proof. For example, the degree bounds use the table with $K=m=32$.
+
+\subsection*{Finitely many nodes are enough}
+Let three side functions $f_1,f_2,f_3$ be given. At the node $(k,i)$ we assign to the side function $f=(W,n,q,b)$ the integer
+\[
+  T_f(k,i)=W\,\omega^\pm_{k,i}+n\,(x\omega)^{\pm}_{k,i}+q\,(x^2\omega)^\pm_{k,i}+b\,x^\pm_{k,i},
+\]
+where in each term the upper table is used if the coefficient is nonnegative and the lower table if it is negative.
+
+\begin{proposition}[nodes]\label{prop:grid}
+Suppose that $T_{f_1}(k,i_1)+T_{f_2}(k,i_2)+T_{f_3}(k,i_3)\leq M$ for all levels $0\leq k\leq K$ and all integers $i_1,i_2,i_3\geq0$ with $i_1+i_2+i_3=m$. Then $\Phi(f_1,f_2,f_3)\leq M$.
+\end{proposition}
+\begin{proof}
+Consider an admissible triangle with the coordinates $z=(1-\lambda)z_k'+\lambda z_{k+1}'$ and $\beta_t=(i_t+\rho_t)/m$, where $i_t$ is an integer and $0\leq\rho_t<1$. If $\beta_t=1$, we take $i_t=m-1$ and $\rho_t=1$. By Proposition~\ref{prop:tables} the sum of the three side functions, multiplied by $2^{16}$, is at most
+\[
+  (1-\lambda)\,S_k+\lambda\,S_{k+1},\qquad S_k=\sum_{t=1}^3\bigl((1-\rho_t)\,T_{f_t}(k,i_t)+\rho_t\,T_{f_t}(k,i_t+1)\bigr).
+\]
+Thus it suffices to show $S_k\leq M$ for each level. The sum $r=\rho_1+\rho_2+\rho_3=m-i_1-i_2-i_3$ is an integer, and $\rho=(\rho_1,\rho_2,\rho_3)$ lies in the cube $[0,1]^3$. A point of the cube with an integer coordinate sum $r$ is a convex combination of the corners of the cube with the coordinate sum $r$. (The section of the cube with this plane is a point or a triangle, and its corners are corners of the cube.) The expression $S_k$ is affine in $\rho$, so it is at most its maximum over these corners. At a corner, $S_k$ is the sum of $T_{f_1}(k,j_1)$, $T_{f_2}(k,j_2)$ and $T_{f_3}(k,j_3)$ with $j_t=i_t+\rho_t$ and $j_1+j_2+j_3=m$, and this is at most $M$ by assumption.
+\end{proof}
+
+It suffices to compare $(K+1)(m+1)(m+2)/2$ sums. For $K=m=32$ there are $18\,513$ sums.
+
+For triangle bounds on given intervals we do not have to consider all nodes. Let $(j_1,j_2,j_3)$ be a node on the level $k$ that occurs as a corner in the last step of the proof for a triangle whose edge coordinates lie in the given intervals. Then for each side $t$ the corners of the cell of the triangle are among the at most nine nodes $(k',i')$ with $|k'-k|\leq1$ and $|i'-j_t|\leq1$. By Proposition~\ref{prop:tables} the value of $2^{16}x_t$ lies between the smallest entry $x^-$ and the largest entry $x^+$ of these nodes. If for one of the sides these entries show that $x_t$ lies outside its interval, the node can be omitted.
+
+\begin{remark}\label{rem:signs}
+A coefficient of a side function may be negative. The choice of the table in the definition of $T_f$ takes account of this, and Proposition~\ref{prop:grid} holds without any condition on the signs.
+\end{remark}
+
+\section{The basic inequality and its first consequences}\label{sec:degrees}
+
+\subsection*{The basic inequality}
+
+\begin{proposition}\label{prop:basic}
+Let $M$ be a hull triangulation of a saturated separated set $Y$. Let a real number $w_v$ be given for every vertex $v$, two real numbers $n_e,q_e$ with $n_ex_e+q_ex_e^2\geq0$ for every edge $e$, and a real number $b_{uv}$ for every directed edge $uv$ such that $b_{vu}=-b_{uv}$. For a face $F$ with the sides $e=uv$, directed counterclockwise around $F$, let
+\begin{equation}\label{eq:phi}
+  \Phi_F=\sum_{e=uv}\Bigl(\bigl(w_u+w_v+n_ex_e+q_ex_e^2\bigr)\,\omega_{F,e}+b_{uv}\,x_e\Bigr),
+\end{equation}
+where $\omega_{F,e}$ is the number $\omega_{uv}$ of Lemma~\ref{lem:half} for the face $F$. Then
+\begin{equation}\label{eq:basic}
+  2\pi\sum_vw_v\ \leq\ \sum_F\Phi_F .
+\end{equation}
+\end{proposition}
+\begin{proof}
+The spherical triangles at a vertex $v$ fill a neighbourhood of $v$, so their angles at $v$ have the sum $2\pi$. We multiply by $w_v$ and add over all vertices. By Lemma~\ref{lem:half}(b) the angle of $F$ at $v$ is the sum of the numbers $\omega_{F,e}$ for the two sides $e$ of $F$ that contain $v$. Hence $\omega_{F,e}$ appears in the sum with the factors $w_u$ and $w_v$, where $e=uv$, and
+\[
+  2\pi\sum_vw_v=\sum_F\ \sum_{e=uv}(w_u+w_v)\,\omega_{F,e} .
+\]
+If $F$ and $F'$ are the two faces at an edge $e$, then $(n_ex_e+q_ex_e^2)(\omega_{F,e}+\omega_{F',e})\geq0$ by Lemma~\ref{lem:half}(c). So the right side does not decrease if these terms are added. The terms $b_{uv}x_e$ and $b_{vu}x_e$ in the two faces cancel each other.
+\end{proof}
+
+We call $w_v$ the \emph{weight} of $v$, the terms with $n_e$ and $q_e$ the
+\emph{convexity terms}, and the terms with $b_{uv}$ the \emph{transfers}.
+Weights may have either sign. A transfer adds to one face what it
+subtracts from the other. When $n_ex_e+q_ex_e^2>0$, the convexity terms
+give a positive contribution at a strictly convex edge and a negative
+one for a pair of triangles violating Lemma~\ref{lem:half}(c). When the
+coefficient vanishes they contribute nothing. This distinction helps
+when we bound the two faces independently.
+
+For example, the table with $32$ parts in each direction gives
+\begin{equation}\label{eq:area}
+  \omega_1+\omega_2+\omega_3\geq 110034/65536>\pi/2 .
+\end{equation}
+A stronger use of the weights gives the first bound on the number of points.
+
+\subsection*{There are no 30 separated points}
+Suppose that a separated set has at least $30$ points and enlarge it to
+a saturated one. Call a vertex low if its degree is at most $5$ and high
+otherwise. Take $n_e=5$, $q_e=b_{uv}=0$ and choose a weight and a price
+at each vertex as follows.
+\[
+ (w_v,p_v)=
+ \begin{cases}(-60,-4\,402\,267)&\text{at a low vertex},\\
+ (-64,-4\,694\,887)&\text{at a high vertex}.\end{cases}
+\]
+There are only four types of triangle according to the number of high
+vertices. The four triangle bounds give $2^{16}\Phi_F\le p_a+p_b+p_c$
+for $F=abc$. Put $\tau=2^{16}\cdot 2\pi$, $\lambda=4\,510\,890$ and
+$\mu=1\,815\,729$. Counting the corners at each vertex in
+\eqref{eq:basic} and using \eqref{eq:euler} gives
+\[
+ \sum_v\bigl(\tau w_v-k_vp_v+\lambda(6-k_v)\bigr)\le 12\lambda .
+\]
+Each summand is at least $\mu$. Check this at $k_v=3,4,5,6$ and observe
+that for $k_v\ge6$ the slope $-p_v-\lambda$ is positive.
+But $30\mu>12\lambda$, a contradiction. Consequently every separated
+set of $29$ points is saturated. We treat its possible hulls in
+Section~\ref{sec:exc}. The next results concern hulls on $28$ vertices
+and only require the hull hypotheses.
+
+\subsection*{The degrees}
+\begin{proposition}\label{prop:degrees}
+Every hull triangulation of a saturated separated set of $28$ points
+belongs to one of the following cases.
+\begin{enumerate}
+\item[(a)] All degrees are between $4$ and $7$.
+\item[(b)] One vertex has degree $8$.
+\item[(c)] One vertex has degree $9$.
+\item[(d)] Two vertices have degree $8$.
+\item[(e)] One vertex has degree $3$. The degrees of its neighbours,
+in increasing order with repetitions, form one of the triples
+\[
+ (6,6,8),\ (6,7,7),\ (6,7,8),\ (6,8,8),\ (7,7,7),\ (7,7,8).
+\]
+\end{enumerate}
+In each case all vertices whose degrees were not specified have degrees from $4$ to $7$.
+\end{proposition}
+
+\subsection*{Weights around a few vertices}
+To test a proposed degree, distinguish a vertex with that degree.
+Give weights to that vertex, its neighbours and the other vertices.
+Further distinctions can be made by degree or by adjacency to a second
+marked vertex. We explain the test, since the same few operations serve
+for many different exclusions.
+
+For each allowed type of face use a triangle bound for its contribution
+to \eqref{eq:basic}. One can give a price to each corner and also
+transfer part of the price across an edge. Transfers enter with opposite
+signs on the two sides. At a marked vertex of degree $k$ there are
+exactly $k$ incident faces, and each neighbour occurs in two consecutive
+ones. These counts and \eqref{eq:euler} give an upper bound on the sum
+of the face prices. If this is smaller than $\tau\sum_v w_v$, the
+proposed degrees are impossible. The numerical certificates consist
+of both sets of inequalities, those for the individual faces and those
+for their counts.
+
+\subsection*{Three edges that form a closed path}
+Three edges $xu$, $uz$, $zx$ could divide the sphere into two regions that both contain further vertices. We show that this does not happen, with one exception.
+
+\begin{proposition}\label{prop:clique}
+Suppose that no vertex of degree $3$ or less is joined by an edge to a vertex of degree $4$ or less. If three vertices of $M$ are joined with each other by edges, then they are the corners of a face, or they are the three neighbours of a vertex of degree $3$.
+
+In particular, if all degrees are at least $4$, then three vertices that are joined with each other by edges are the corners of a face.
+\end{proposition}
+
+The proof uses two triangle bounds. For every admissible triangle
+\begin{equation}\label{eq:corner}
+  \omega_1+\omega_2+\omega_3>\frac{\pi}{2},\qquad
+  \omega_1+\omega_2\geq a,
+\end{equation}
+with $a=36668/65536$. The first one is \eqref{eq:area} and says that the angles of a spherical triangle have a sum greater than $\pi$. The second one says that every angle of a face is at least $a$. We also use the numerical facts
+\begin{equation}\label{eq:cliquenum}
+  c_0^2>\frac12,\qquad 3a>\frac{\pi}{2} .
+\end{equation}
+
+\begin{proof}
+We call three vertices $(x,u,z)$, in this cyclic order, a \emph{bad triple} if they are pairwise joined by edges, are not the corners of a face in this order, are not the three neighbours of a vertex of degree $3$, and $\det(x,u,z)\geq0$, where the sign of the determinant is chosen such that it is positive for the corners of a face in counterclockwise order. If the proposition fails, there is a bad triple, because we can reverse the order. The \emph{size} of a bad triple is the sum of the three angles of the spherical triangle $xuz$. We choose a bad triple of the smallest size and derive a contradiction.
+
+\emph{The faces between two sides.} The sector at $u$ selected by the cyclic order consists of $r\geq1$ consecutive face angles. Its sum lies strictly between $0$ and $2\pi$, and its sine has the sign of $\det(x,u,z)$. Hence the sum is at most $\pi$ and equals the angle of the triple. This includes the case of zero determinant. The case $r=1$ is impossible, since then $xuz$ would be a face. The same holds at $x$ and $z$. We show that $r\geq3$. Suppose that $r=2$ at the corner $u$. Then there is a vertex $y$ such that $xuy$ and $yuz$ are faces, up to the order of the corners. The angle at $u$ is the sum of the angles of these two faces at $u$. The triple $(x,y,z)$ consists of vertices that are joined with each other. Its angle at $x$ is the angle of $(x,u,z)$ at $x$ minus the angle of the face $xuy$ at $x$, and in the same way at $z$. Indeed the first face in each of these sectors uses the edge to $y$, and at least one more face remains. Both differences therefore lie strictly between $0$ and $\pi$, so $\det(x,y,z)>0$. At $y$, the angle of $(x,y,z)$ and the angles of the two faces have a sum of at most $2\pi$. If we add these relations, we obtain
+\[
+  \text{size}(x,y,z)\leq\text{size}(x,u,z)-(\Sigma_1-\pi)-(\Sigma_2-\pi),
+\]
+where $\Sigma_1,\Sigma_2>\pi$ are the sums of the angles of the two faces. So $(x,y,z)$ is smaller than $(x,u,z)$, and therefore it is not a bad triple. There are two possibilities. If $(x,y,z)$ is a face, then $y$ has only the neighbours $x$, $u$, $z$. So $y$ has the degree $3$, and $(x,u,z)$ is not a bad triple, a contradiction. If $x,y,z$ are the three neighbours of a vertex $t$ of degree $3$, then the neighbours of $y$ are $x$, $u$, $z$ and $t$. The consecutive faces around $y$ therefore give it degree at most $4$ and is joined to $t$. This is excluded by the assumption.
+
+\emph{The contradiction.} Let $P=\ip{u}{x}$, $Q=\ip{u}{z}$ and $W=\ip{x}{z}$. By Lemma~\ref{lem:hull}(c) all three numbers are greater than $2c_0^2-1>0$ and smaller than $1$. At each corner of the triple there are at least three faces between the sides, so the three angles are at least $3a>\pi/2$. For the angle $A$ at $u$ the cosine law says
+\begin{equation}\label{eq:coslaw}
+  W-PQ=\sqrt{(1-P^2)(1-Q^2)}\,\cos A\leq0 .
+\end{equation}
+Hence $W\leq PQ<P$. In the same way the angle at $z$ gives $P\leq QW<W$. This is a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:degrees}]
+Here are the finite tests and how they cover the alternatives.
+\begin{enumerate}
+\item Marking one vertex excludes degrees at least $10$. Two adjacent
+vertices of degree $3$ would have the same two other neighbours.
+The four resulting faces would form a closed tetrahedron, impossible
+in a connected triangulation on $28$ vertices. For two nonadjacent
+vertices of degree $3$, mark also a neighbour of the first. Its degree
+is between $4$ and $9$. The tests cover each such degree, according
+as this neighbour is or is not adjacent to the second vertex.
+\item If $z$ has degree $3$, examine its three neighbours in order of
+degree. The degrees lie between $4$ and $9$. Of the $\binom83=56$
+sorted triples with repetitions, $21$ have first entry $4$. A bound
+with $z$ and its three neighbours marked excludes all $21$. Now all three neighbours have degree at least $5$, so Proposition~\ref{prop:clique} applies. The
+remaining tests on the link of $z$ cover the other $35$ triples except
+the six displayed in (e). The tests with degrees $3,8$ and $3,9$
+rule out a further vertex of degree $8$ or $9$ outside this link.
+The only possible three-cycle which is not a face is the link of $z$.
+\item If the minimum degree is $4$ or more,
+Proposition~\ref{prop:clique} applies. Marking two vertices excludes
+two of degree $9$, and excludes degrees $8$ and $9$ together, whether
+the two vertices are joined or not. In the absence of degree $9$,
+mark three vertices of degree $8$. There can be $0,1,2$ or $3$ edges
+between them. A certificate for each of the four possibilities excludes
+this triple. This leaves (a)--(d).
+\end{enumerate}
+The lists of triples and the tests of coverage are in the proof of \lean{N28.cases}.
+\end{proof}
+
+\section{Prices and the search}\label{sec:search}
+
+\subsection*{Prices with colours}
+Suppose first that the degrees are between $4$ and $7$.
+Writing $n_j$ for the number of vertices of degree $j$, we have
+\[
+ n_4+n_5+n_6+n_7=28,\qquad 2n_4+n_5=12+n_7 .
+\]
+There are $112$ nonnegative integer solutions. For example, choose $n_4,n_5$
+and retain precisely the choices for which $n_7=2n_4+n_5-12$ and
+$n_6=28-n_4-n_5-n_7$ are nonnegative. We call a solution a \emph{class}.
+
+A first test colours each vertex with one of four colours. The weight of
+a vertex depends on its colour. The coefficients on an edge can depend
+on the colours at its ends and on the colours opposite it in the two
+incident triangles. Choose the coefficients consistently on both sides,
+reversing the sign of the transfer. The resulting triangle bounds give
+a price $M_F(\kappa)$ for each face and lower bounds $V_j$ for $\tau w_v$
+at vertices of colour $j$. For every colouring $\kappa$ we must have
+\begin{equation}\label{eq:budget}
+ \sum_v V_{\kappa(v)}\le\sum_F M_F(\kappa)
+\end{equation}
+by \eqref{eq:basic}. In particular, to reject a completed triangulation
+one may supply a single colouring that violates this inequality.
+
+\subsection*{The cost of a face}
+Many partial triangulations already contain all faces at some vertices.
+We want to use the angle sum there before we know the other faces.
+For a face $F$ write $\omega'_t$ for the half angle at side $t$ in the
+adjacent face. Put $s=100000$, $q=8000$, $b=22\,011\,576\,000$ and
+\begin{equation}\label{eq:cost}
+  P_F=2^{16}\sum_{t=1}^3\Bigl((2s-q\,x_t^2)\,\omega_t+\frac q2\,x_t^2\,(\omega_t+\omega'_t)\Bigr)-b .
+\end{equation}
+\begin{lemma}\label{lem:cost}
+Let $M$ be a hull triangulation of a separated configuration of $28$ points.
+\begin{enumerate}
+\item[(a)] $P_F\geq0$ for every face $F$.
+\item[(b)] The total cost is $\mathcal C=28\,s\,\tau-52\,b<8\,367\,578\,416$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) The tables prove the triangle bound $\Phi(f,f,f)\leq-b$ for the side function $f=(-2s,0,q,0)$. So the terms with $2s-q\,x_t^2$ have at least the sum $b$. The other terms are nonnegative by Lemma~\ref{lem:half}(c).
+
+(b) By Lemma~\ref{lem:half}(b) the number $2(\omega_1+\omega_2+\omega_3)$ is the sum of the angles of $F$. The angles at each of the $28$ vertices have the sum $2\pi$. So the terms with $s$ contribute $28\,s\,\tau$. An edge with the coordinate $x$ belongs to two faces, and if its numbers there are $\omega$ and $\omega'$, then the terms with $q$ in the two costs are
+\[
+  -q\,x^2\omega-q\,x^2\omega'+2\cdot\frac q2\,x^2(\omega+\omega')=0
+\]
+up to the factor $2^{16}$.
+\end{proof}
+
+So the sum of the costs is the same for all separated configurations, whatever their triangulations are. A triangulation that forces expensive faces in many places is impossible.
+\subsection*{Bounds for the surroundings of a vertex}
+Let $I$ be a set of vertices and $U$ the set of all faces that have a corner in $I$. All faces at a vertex of $I$ belong to $U$. So the equation for the angles at this vertex can be used inside $U$, and we obtain the basic inequality for a part of the sphere.
+
+\begin{proposition}\label{prop:patch}
+Let an integer $\mu_v$ be given for every $v\in I$, and let $\mu_v=0$ for all other vertices. For every edge $e=uv$ with an end in $I$ let integers $n_e,q_e\geq0$ and $b_{uv}=-b_{vu}$ be given. For all other edges let $n_e=0$, $q_e=q$ and $b_{uv}=0$. Suppose that for every face $F\in U$ with the directed sides $e_1,e_2,e_3$ the triangle bound
+\[
+  \Phi(f_{e_1},f_{e_2},f_{e_3})\leq m_F,\qquad f_e=(\mu_u+\mu_v-2s,\,n_e,\,q_e,\,b_{uv})\quad\text{for }e=uv,
+\]
+holds. Then
+\begin{equation}\label{eq:patch}
+  \sum_{F\in U}P_F\ \geq\ \tau\sum_{v\in I}\mu_v-\sum_{F\in U}(m_F+b) .
+\end{equation}
+\end{proposition}
+\begin{proof}
+The angles at the vertices of $I$ have the sums $2\pi$. As in the proof of Proposition~\ref{prop:basic} this means that
+\[
+  2^{16}\sum_{F\in U}\ \sum_{e=uv}(\mu_u+\mu_v)\,\omega_{F,e}=\tau\sum_{v\in I}\mu_v ,
+\]
+where $e$ runs through the sides of $F$. The triangle bounds therefore say that
+\[
+  \tau\sum_{v\in I}\mu_v-\sum_{F\in U}m_F\ \leq\ 2^{16}\sum_{F\in U}\ \sum_{e=uv}\Bigl((2s-n_ex_e-q_ex_e^2)\,\omega_{F,e}-b_{uv}\,x_e\Bigr) .
+\]
+We compare the right side with $\sum_{F\in U}(P_F+b)$. Let $e$ be an edge with an end in $I$. Both faces at $e$ belong to $U$. So the transfers cancel, and in the costs the terms with $q$ cancel as in the proof of Lemma~\ref{lem:cost}. The terms with $n_e$ and $q_e$ have a nonnegative sum by Lemma~\ref{lem:half}(c), and they are subtracted on the right side. If $e$ has no end in $I$, then the right side contains $(2s-q\,x_e^2)\,\omega_{F,e}$ for each face $F\in U$ at $e$, and $P_F$ contains the same term and in addition a nonnegative one. So the right side is at most $\sum_{F\in U}(P_F+b)$.
+\end{proof}
+
+We apply this to three kinds of sets. The \emph{word} of a vertex $v$ is the cyclic sequence of the degrees of its neighbours.
+\begin{itemize}
+\item $I=\{v\}$. Then $U$ is the star of $v$. We obtain a lower bound $L_d$ for its cost that depends only on the degree $d$ of $v$.
+\item $I=\{v,x\}$ for an edge $vx$. We obtain a lower bound $D_{dd'}$ for the cost of the two stars together that depends on the degrees $d$ and $d'$ of $v$ and $x$.
+\item $I$ consists of $v$ and all its neighbours. Then $U$ is the star of $v$ together with a second ring of faces around it. We obtain a lower bound $R_w$ that depends on the degree and the word $w$ of $v$.
+\end{itemize}
+
+\subsection*{Weighted stars and three systems of payments}
+A lower bound for a patch can use more than one box of side lengths.
+Prove a bound in each of two covering boxes and take the smaller bound.
+Iterating this rule gives a bound valid for all admissible shapes.
+There is also a second choice of cost which uses the degrees, and
+a weighted version in which the faces of the inner and outer rings
+need not have the same coefficient. The contribution of a face in
+a sum over several stars must then include its multiplicity.
+
+For each class to be searched there are three tables and three budgets
+$\mathcal B_i$. Given a vertex $v$, take for $\beta_i(v)$ the largest
+entry in table $i$ for its degree and all readings of its word,
+including both orientations. The proof gives nonnegative integer
+allowances at the vertices which dominate every such reading and
+sum to at most $\mathcal B_i$. Thus
+\begin{equation}\label{eq:stars}
+ \sum_v\beta_i(v)\le\mathcal B_i\qquad(i=1,2,3).
+\end{equation}
+For instance, if $\sigma_v$ is the cost of the faces at $v$, then
+$\sum_v\sigma_v=3\mathcal C$. Subtracting $L_{k_v}$ at each vertex
+leaves nonnegative quantities with total
+$3\mathcal C-\sum_j n_j L_j$. This illustrates why it helps to fix
+the class. Bounds for pairs of stars and for the second ring give
+further inequalities. The first two payments come from two tables
+of face prices, with each price distributed among the three corners.
+The third uses the patch and weighted star bounds. The checks combine
+bounds with multipliers, count the contributions on the faces and
+verify the resulting integer inequalities. A negative lower bound
+for a nonnegative cost may always be replaced by zero.
+
+Of the $112$ classes, $56$ are excluded by the star bounds alone.
+For the other $56$ the proof checks a search, separately for each class.
+
+\subsection*{The choice of the first vertex}
+The search of a class starts with a vertex of a chosen degree $d$ that occurs in the class. We first restrict the choice by averaging, then order the remaining stars. Let $n=n_d$ be the number of vertices of degree $d$, and for a vertex $v$ let $m(v)$ be the number of its neighbours of degree $d$. For a vertex $v_0$ of degree $d$ we define the weighted sum
+\[
+  W(v_0)=n\,\beta_1(v_0)+\sum_{v}\left\lfloor\frac{n\beta_1(v)}{m(v)}\right\rfloor+\sum_{v'}\beta_1(v') ,
+\]
+where $v$ runs through the neighbours of $v_0$ whose degree differs from $d$, and $v'$ through the vertices of degree different from $d$ with no neighbour of degree $d$. The mean value of $W(v_0)$ over the $n$ vertices of degree $d$ is then at most the sum of all payments $\beta_1(v)$. By \eqref{eq:stars} there is a vertex $v_0$ of degree $d$ with
+\begin{equation}\label{eq:root}
+  W(v_0)\leq\mathcal B_1 .
+\end{equation}
+We call such a vertex \emph{admissible}. The star of an admissible vertex $v_0$ has a payment $\beta_1$ of at most $\mathcal B_1/n$. This makes the number of the stars at the beginning small.
+
+Several vertices may be admissible, giving several ways to find the same triangulation. To avoid this we choose the first star in a certain order. Let $v$ be an admissible vertex, $x$ one of its neighbours, and choose one of the two directions around $v$. We call $(v,x)$ with this direction an \emph{oriented star}. Its \emph{key} is the sequence of the $2d+1$ numbers
+\[
+  d-m(v);\qquad k_{x_1},\dots,k_{x_d};\qquad k_{y_1},\dots,k_{y_d} .
+\]
+Here $x_1=x,x_2,\dots,x_d$ are the neighbours of $v$ in the chosen direction, and $y_i$ is the third corner of the face beyond the edge $x_ix_{i+1}$, with $x_{d+1}=x_1$. The keys are ordered lexicographically. The search starts with an oriented star $(v_0,x_0)$ with the least key. If its direction is the clockwise one, we replace $M$ by its mirror image. So we may assume that the direction is always the same. In particular, the word of $v_0$, read from $x_0$, is the least one among all its rotations and reflections.
+
+For $m(y)>0$ put $L(y)=\lfloor n\beta_1(y)/m(y)\rfloor$. Let $v$ be a vertex of degree $d$ whose star is known, and suppose that
+\begin{equation}\label{eq:rival}
+  n\,\beta_1(v)+\sum_{y\in A(v)\setminus A(v_0)}L(y)\ \leq\ n\,\beta_1(v_0)+\sum_{y\in Q}L(y)
+\end{equation}
+for a set $Q\subseteq A(v_0)\setminus A(v)$, where $A(v)$ is the set of the neighbours of $v$ whose degree is not $d$. The left side minus the right side is at least $W(v)-W(v_0)$. So $v$ is admissible, too, and every oriented star at $v$ must have at least the key of $(v_0,x_0)$. If one of them has a smaller key, the state does not belong to our choice of the first star and can be discarded.
+
+\subsection*{The search}
+We now describe a complete search for all possible hulls $M$ in the class. A \emph{state} of the search describes a part of $M$ by a set of vertices with names $1,2,3,\dots$, a set of faces, and for some of the vertices the final degree in $M$. The faces that are not yet known fill one or several \emph{holes}. The boundary of each hole is a closed path of known edges, and the known vertices in the closure of a hole lie on this path. A state \emph{fits} the triangulation $M$ if there is an injective map from the names to the vertices of $M$ for which all this is true and which maps $1$ to the vertex $v_0$ and $2$ to the vertex $x_0$.
+
+A state also records the marked vertices and four \emph{accounts}. These give lower bounds for the part of $W(v_0)$ that belongs to them and for the sums of their payments $\beta_1$, $\beta_2$ and $\beta_3$. If a state fits $M$, then its accounts are at most $\mathcal B_1$, $\mathcal B_1$, $\mathcal B_2$ and $\mathcal B_3$ by \eqref{eq:root} and \eqref{eq:stars}.
+
+The vertex $1$ has the degree $d$, and its neighbours $2,\dots,d+1$ have given degrees. We need all cyclic sequences of $d$ degrees that are possible in the class and for which none of the four accounts exceeds its budget when the vertex $1$ is marked. By the choice of $x_0$ only those sequences are needed that are the least ones among their rotations and reflections. The first state consists of the $d$ faces at the vertex $1$ and one hole.
+
+At each state we take one of the following steps.
+\begin{enumerate}
+\item[(T)] \emph{A new face.} Choose a side $ab$ of a hole. The third
+corner $c$ on the unknown side of $ab$ is either new or on the boundary
+of this hole. A new vertex replaces the boundary edge $ab$ by the path
+$acb$. For a boundary vertex, the triangle cuts off a corner if $c$
+immediately precedes $a$ or follows $b$. Otherwise it splits the hole
+into two. A triangular hole closes altogether. We keep every possibility
+consistent with the known edges, incident faces, degrees and the limit
+of $28$ vertices.
+\item[(D)] \emph{The degree of a vertex.} Choose a vertex whose degree is not known, and make a new state for each degree that is still possible. A degree $d'$ is no longer possible if $n_{d'}$ vertices of this degree are known.
+\item[(B)] \emph{The accounts.} Choose an unmarked vertex of known degree whose word is known. Mark it and add the table entries for its star to the accounts. If one of the accounts exceeds its budget, no triangulation of the class fits, and we discard the state.
+\item[(R)] \emph{A smaller star.} If the known data prove \eqref{eq:rival} for a vertex $v$ of degree $d$ and show that some orientation there has a smaller key than the star of the vertex $1$, we discard the state. For $v=v_0$ the condition \eqref{eq:rival} is not needed.
+\item[(E)] \emph{An early end.} If Proposition~\ref{prop:pack}, \ref{prop:angles} or~\ref{prop:joint} of the next section shows that the state does not fit any hull triangulation of a separated configuration, we discard the state.
+\end{enumerate}
+A hole with boundary length $3$ is a face, because the known side already contains at least four faces and every three-cycle bounds a face (Proposition~\ref{prop:clique}). Whenever a vertex is no longer on a hole boundary, all its faces are known, and its degree must be the number of its neighbours.
+
+If there are no holes, connectivity implies that no vertex of a fitting hull can be missing. A completed state therefore has $28$ vertices. There are three possibilities. The checker may exhibit a colouring for which \eqref{eq:budget} fails. Alternatively, step (E) is applied with Proposition~\ref{prop:angles}. Now all faces are known, and the proposition gives a certificate for the largest box in Section~\ref{sec:cert}. Finally, the triangulation is compared with a list of triangulations by giving a numbering for which all its faces are the faces of one triangulation in the list or of its mirror image. The checker verifies the correspondence.
+
+\begin{proposition}[completeness of the search]\label{prop:search}
+Every hull of a separated configuration in case (a) occurs, up to a
+permutation and reversal of orientation, in the ordinary list of
+93,928 triangulations.
+\end{proposition}
+\begin{proof}
+Fix a hypothetical hull $M$ missing from the list. Its class survives
+the price tests. Choose a first star with least key as above.
+The root tests cover its word up to rotation and reversal. Its initial
+state therefore fits $M$, meaning that the known faces, degrees and
+labels can all be interpreted in $M$ with that choice of first star.
+
+For a state that fits $M$, the actual third vertex of the next face
+or the actual degree of the next vertex gives a successor that still
+fits. Marking a complete star respects all four budgets. The choice
+of the first star precludes a smaller admissible rival. The inequalities
+of Section~\ref{sec:cuts} hold for $M$, so none of its fitting states
+can be discarded by those tests. On completion neither a colouring
+nor an angle bound can exclude $M$. The remaining test supplies
+a permutation matching its oriented faces to a listed triangulation
+or its mirror image, contrary to the assumption.
+
+For this induction it is essential to check the branching, even where
+no complete map is found. The certificate divides the finite search
+into blocks. In each block the checker follows the prescribed choices,
+verifies the successors and the reasons for dropping states, and accounts
+for states passed to other blocks. The theorem joining the blocks
+requires coverage of the initial states and no outstanding branch.
+The conclusion is inclusion in the list. It requires neither a unique
+path to a triangulation nor a realization of every entry.
+\end{proof}
+
+\section{Three arguments that end the search early}\label{sec:cuts}
+
+The accounts add payments for known stars. Bounds for two adjacent
+stars and for a star with its second ring enter through $\beta_3$,
+fixed in advance for the whole class. Another combination may give
+a better bound for a particular state. We can also adapt the weights
+in Proposition~\ref{prop:basic} to the known faces of this state.
+
+In this section we use both for a part of a triangulation, first separately and then together. In each case a number of integers is stored with the state, and a short calculation with them shows that the state is impossible. For the search this has a large effect, because a discarded state has no successors.
+
+\medskip
+\noindent\emph{Notation.} We fix a state of the search in a class $(n_4,n_5,n_6,n_7)$, and we suppose that it fits a hull triangulation $M$ of a separated configuration. We identify the known vertices with vertices of $M$. A vertex of $M$ that has no name in the state is called \emph{unseen}. Let $r$ be the number of unseen vertices, and let $f$ be the number of known faces. For a known vertex $v$ let $f_v$ be the number of known faces at $v$. If the degree $k_v$ is known and $f_v=k_v$, then all faces at $v$ are known, and we say that $v$ is \emph{closed}. For $j=4,\dots,7$ let $q_j$ be the number $n_j$ minus the number of known vertices with the known degree $j$. So exactly $q_j$ of the vertices without a known degree have the degree $j$. Here a vertex without a known degree is either unseen or a known vertex whose degree the state does not contain.
+
+\subsection*{Packing of patches}
+We use the first cost $P_F$ of Section~\ref{sec:search}, whose sum over all faces is $\mathcal C$. A \emph{patch} is one of the following sets of known vertices.
+\begin{itemize}
+\item One vertex $v$. Its \emph{price} is $L_{k_v}$ if the degree of $v$ is known.
+\item Two known vertices $v$ and $x$ of known degrees that are joined by an edge. Its price is $D_{k_vk_x}$.
+\item A closed vertex $v$ together with all its neighbours, whose degrees are known. Its price is $R_w$, where $w$ is the word of $v$.
+\end{itemize}
+A patch \emph{touches} a face if one of its vertices is a corner of this face. By the choice of the bounds, the sum of the costs of all faces of $M$ that a patch touches is at least the price of the patch. This holds although some of these faces may be unknown.
+
+Now many patches are used at the same time, and they may overlap. We give each patch an \emph{amount}, a natural number. Even the star of an unseen vertex of degree $j$ costs at least $L_j$. We choose a natural number $z$ and allow also patches that consist of one known vertex of unknown degree, assigning it the price $z$.
+
+\begin{proposition}[packing]\label{prop:pack}
+Let patches with amounts $a_1,\dots,a_l$ and prices $p_1,\dots,p_l$ be given, and a natural number $m$, such that
+\begin{enumerate}
+\item[(i)] for every known face the sum of the amounts of the patches that touch it is at most $3m$.
+\item[(ii)] for every known vertex that is not closed the sum of the amounts of the patches that contain it is at most $m$.
+\end{enumerate}
+Let $u$ be the number of known vertices whose degree is not known. If the state fits $M$, then
+\begin{equation}\label{eq:pack}
+  \sum_ia_ip_i+m\sum_{j=4}^7q_j\,\min(L_j,z)\ \leq\ 3m\,\mathcal C+m\,u\,z .
+\end{equation}
+So a state for which \eqref{eq:pack} fails can be discarded.
+\end{proposition}
+\begin{proof}
+For a known vertex $x$ whose degree the state does not contain let $j(x)$ be its degree in $M$. If the $i$-th patch consists of such a vertex, let $\hat p_i=L_{j(x)}$, and otherwise let $\hat p_i=p_i$. So $\hat p_i$ is in all cases a lower bound for the cost of the faces that the patch touches. We first show that
+\begin{equation}\label{eq:packtrue}
+  \sum_ia_i\,\hat p_i+m\sum_{v\text{ unseen}}L_{k_v}\ \leq\ 3m\,\mathcal C .
+\end{equation}
+To the given patches we add the star of every unseen vertex, with the amount $m$. We claim that then the sum of the amounts of the patches that touch a face $F$ is at most $3m$, for every face $F$ of $M$. If $F$ is known, it has no unseen corner, and the claim is (i). Let $F$ be unknown. A corner of $F$ is an unseen vertex or a known vertex, and in the second case it is not closed, because at a closed vertex all faces are known. So the patches that contain this corner have together at most the amount $m$, by (ii) or by our choice. Since $F$ has three corners, the claim follows. Now we multiply the cost of all faces that a patch touches by the amount of the patch and add over all patches. The cost of each face is counted at most $3m$ times, and all costs are nonnegative. So the sum is at most $3m\,\mathcal C$, and this proves \eqref{eq:packtrue}.
+
+It remains to remove the unknown degrees $j(x)$. Let $L'_j=\min(L_j,z)$. The vertices without a known degree are the unseen ones and the $u$ vertices $x$, so
+\[
+  \sum_{v\text{ unseen}}L_{k_v}\ \geq\ \sum_jq_jL'_j-\sum_xL'_{j(x)} .
+\]
+Let $a_x$ be the sum of the amounts of the patches that consist of $x$ alone. By (ii) it is at most $m$. Hence
+\[
+  a_xL_{j(x)}-m\,L'_{j(x)}\ \geq\ -(m-a_x)\,L'_{j(x)}\ \geq\ -(m-a_x)\,z=a_xz-m\,z .
+\]
+If we insert both inequalities into \eqref{eq:packtrue}, we obtain \eqref{eq:pack}.
+\end{proof}
+
+The unknown faces do not occur in the conditions (i) and (ii). Only vertices that can still receive a face may occur at the corners of an unknown face. A linear program can suggest amounts. Lean checks the resulting inequalities.
+
+\subsection*{The angles of a part}
+Now we use Proposition~\ref{prop:basic}. For the known faces we take individual triangle bounds, as in a certificate for a complete triangulation (Section~\ref{sec:cert}). For the unknown faces we use one bound for all of them. It is corrected by a price for each corner, so that faces at different vertices may be treated differently.
+
+We choose the following integers.
+\begin{itemize}
+\item For every known vertex $v$ a weight $w_v$ and a price $\lambda_v$. For every degree $j$ with $q_j>0$ a weight $w'_j$ and a price $\lambda'_j$, which belong to the unseen vertices of degree $j$, and an integer $\eta_j$. Set $\eta_j=0$ when $q_j=0$.
+\item For every edge $e=uv$ with a known face on both sides integers $a_e,n_e,q_e$ and a transfer $b_{uv}=-b_{vu}$. For all other edges the same three integers $a,n,q_0$, and no transfer. We require $a_e+n_ex+q_ex^2\geq0$ and $a+nx+q_0x^2\geq0$ for $0\leq x\leq3$. For a polynomial $a+nx+q_0x^2$ the tests $a\ge0$, $2a+3n\ge0$ and $a+3n+9q_0\ge0$ suffice by expansion in the quadratic Bernstein basis on $[0,3]$. We use this interval because every edge coordinate is less than $3$ by Lemma~\ref{lem:hull}(c).
+\item For every known face $F$ an integer $m_F$ with the triangle bound $\Phi(f_{e_1},f_{e_2},f_{e_3})\leq m_F$, where $e_1,e_2,e_3$ are the directed sides of $F$ and $f_e=(w_u+w_v+a_e,\,n_e,\,q_e,\,b_{uv})$ for $e=uv$. On a boundary edge use $(a_e,n_e,q_e,b_{uv})=(a,n,q_0,0)$.
+\item An integer $H$ for the unknown faces. Let $\mathcal S$ be the set of all pairs $(w_v,\lambda_v)$ of the known vertices that are not closed and of all pairs $(w'_j,\lambda'_j)$. If $f=52$ take $H=0$ and omit the next test. Otherwise $\mathcal S$ is nonempty. For every admissible triangle let $A_t$ be its angle at the corner $t$. We require
+\begin{equation}\label{eq:H}
+  2^{16}\sum_{t=1}^3(a+n\,x_t+q_0\,x_t^2)\,\omega_t+\sum_{t=1}^3\ \max_{(w,\lambda)\in\mathcal S}\bigl(2^{16}\,w\,A_t-\lambda\bigr)\ \leq\ H .
+\end{equation}
+\end{itemize}
+The condition \eqref{eq:H} is a triangle bound with a maximum over $\mathcal S$ at each corner. Since $A_t$ is the sum of the numbers $\omega$ of the two sides at the corner $t$, it can be checked at the nodes of the tables as in Proposition~\ref{prop:grid}.
+
+If the degree of a known vertex $v$ is known, let $B_v=(k_v-f_v)\,\lambda_v$. If it is not known, let $B_v$ be an integer with
+\[
+  (j-f_v)\,\lambda_v-\eta_j\leq B_v\qquad\text{for all degrees $j$ with $q_j>0$ that are possible for $v$.}
+\]
+Finally let $U$ be an integer with $j\,\lambda'_j-\eta_j-2^{16}\cdot2\pi\,w'_j\leq U$ for all $j$ with $q_j>0$.
+
+\begin{proposition}[angles]\label{prop:angles}
+If the state fits $M$, then
+\begin{equation}\label{eq:angles}
+  2^{16}\cdot2\pi\sum_{v\text{ known}}w_v\ \leq\ \sum_{F\text{ known}}m_F+(52-f)\,H+\sum_{v\text{ known}}B_v+\sum_{j=4}^7q_j\,\eta_j+r\,U .
+\end{equation}
+So a state for which \eqref{eq:angles} fails can be discarded.
+\end{proposition}
+\begin{proof}
+We apply Proposition~\ref{prop:basic} to $M$ with the weights $w_v$ for the known vertices and $w'_{k_v}$ for the unseen ones, and with the numbers $a_e,n_e,q_e,b_{uv}$. As in Section~\ref{sec:cert}, a constant term $a_e$ is allowed. A known face $F$ satisfies $2^{16}\Phi_F\leq m_F$. Let $F$ be an unknown face. None of its sides has known faces on both sides, so the numbers $a,n,q_0$ belong to all three sides. The corners of $F$ are unseen or not closed, so their pairs of weight and price are in $\mathcal S$. If we also write $\lambda_v$ for $\lambda'_{k_v}$ at an unseen vertex, \eqref{eq:H} gives
+\[
+  2^{16}\Phi_F\leq H+\lambda_{u}+\lambda_{v}+\lambda_{x}\qquad\text{for an unknown face $F$ with the corners $u,v,x$.}
+\]
+There are $52-f$ unknown faces, and $k_v-f_v$ of them have a corner at the known vertex $v$. An unseen vertex has $k_v$ of them. So the sum of all prices of corners is
+\[
+  \sum_{v\text{ known}}(k_v-f_v)\,\lambda_v+\sum_{v\text{ unseen}}k_v\,\lambda'_{k_v} .
+\]
+For a known vertex with a known degree the term is $B_v$. For a known vertex with the unknown degree $k_v$ it is at most $B_v+\eta_{k_v}$. For an unseen vertex the term, minus the left side $2^{16}\cdot2\pi\,w'_{k_v}$ that belongs to this vertex in \eqref{eq:basic}, is at most $U+\eta_{k_v}$. The numbers $\eta_{k_v}$ of all vertices without a known degree have the sum $\sum_jq_j\eta_j$. Together this is \eqref{eq:angles}.
+\end{proof}
+
+In the proof nothing is said about the shape of the unknown part. The degrees that are not known enter only through the numbers $q_j$, which are fixed by the class. The weights can again be proposed by a linear program.
+
+\subsection*{Both arguments together}
+The two inequalities can also be combined before maximizing over each face. A face expensive for the packing may be favourable for the angles. Bounding the combined term can therefore improve on adding two separate bounds.
+
+For a face $F$ let
+\[
+  \ell_F=2^{16}\sum_{t=1}^3(2s-q\,x_t^2)\,\omega_t-b ,
+\]
+and for an edge $e$ whose numbers in its two faces are $\omega$ and $\omega'$ let $\zeta_e=2^{16}q\,x_e^2\,(\omega+\omega')$. By \eqref{eq:cost} the cost $P_F$ is the sum of $\ell_F$ and of the halves of the three numbers $\zeta_e$ that belong to its sides. So $\sum_F\ell_F+\sum_e\zeta_e=\mathcal C$. The numbers $\ell_F$ are nonnegative by the triangle bound in the proof of Lemma~\ref{lem:cost}(a), and the numbers $\zeta_e$ by Lemma~\ref{lem:half}(c). The proof of Proposition~\ref{prop:patch} leaves a nonnegative term of $P_F$ unused at each edge with neither end in $I$. For the joint test use the bounds for single vertices and second rings with this extra term omitted. Their prices $p$ (the actual $L_{k_v}$ for a singleton, even when $k_v$ is unknown) satisfy
+\begin{equation}\label{eq:sharp}
+  p\ \leq\ \sum_F\ell_F+\sum_e\zeta_e ,
+\end{equation}
+where $F$ runs through the faces with a corner in $I$ and $e$ through the edges with an end in $I$.
+
+We take patches of the first and of the third kind with amounts, and a natural number $m$, such that the condition (ii) of Proposition~\ref{prop:pack} is satisfied. The condition (i) is not required. For a known face $F$ let $c_F$ be the sum of the amounts of the patches that touch $F$. For an edge $e$ with a known face on both sides let $c_e$ be the sum of the amounts of the patches that contain an end of $e$, and for every other edge let $c_e=3m$. For a known vertex $v$ let $a_v$ be the amount of the patch that consists of $v$ alone, and $a_v=0$ if there is no such patch.
+
+We also choose a natural number $\sigma$, the weights, prices and edge numbers of the second argument, and an integer $H$ as above, with \eqref{eq:H} required only if $f<52$. For every known face $F$ with the directed sides $e_1,e_2,e_3$ let $m_F$ be an integer with the triangle bound $\Phi(g_{e_1},g_{e_2},g_{e_3})\leq m_F$, where for $e=uv$
+\[
+  g_e=\bigl(\sigma(w_u+w_v+a_e)+2s\,(c_F-3m),\ \sigma n_e,\ \sigma q_e+q\,(c_e-c_F),\ \sigma b_{uv}\bigr) .
+\]
+If the degree of a known vertex $v$ is known, let $B_v=\sigma(k_v-f_v)\,\lambda_v-a_vL_{k_v}$. If it is not known, let $B_v$ be an integer with $\sigma\bigl((j-f_v)\,\lambda_v-\eta_j\bigr)-a_vL_j\leq B_v$ for all degrees $j$ with $q_j>0$ that are possible for $v$. Let $U$ be an integer with $\sigma(j\,\lambda'_j-\eta_j-\tau\,w'_j)-m\,L_j\leq U$ for all $j$ with $q_j>0$. In the Lean text $\sigma$ is the number $s$ of the cost.
+
+\begin{proposition}[both arguments]\label{prop:joint}
+If the state fits $M$, then
+\begin{align*}
+  \sigma\tau\sum_{v\text{ known}}w_v+\sum_ia_ip_i\ \leq\ {}&3m\,\mathcal C+\sum_{F\text{ known}}\bigl(m_F-b\,(c_F-3m)\bigr)\\
+  &+\sigma\Bigl((52-f)\,H+\sum_{j=4}^7q_j\,\eta_j\Bigr)+\sum_{v\text{ known}}B_v+r\,U ,
+\end{align*}
+where $i$ runs through the patches of the third kind. So a state for which this inequality fails can be discarded.
+\end{proposition}
+\begin{proof}
+As in the proof of Proposition~\ref{prop:pack} we add the star of every unseen vertex to the patches, with the amount $m$. Then the patches that touch an unknown face have together at most the amount $3m$. Let $e$ be an edge that does not have known faces on both sides. None of its ends is closed, so the patches that contain an end of $e$ have together at most the amount $2m$. We multiply \eqref{eq:sharp} by the amount of the patch and add over all patches. Since the numbers $\ell_F$ and $\zeta_e$ are nonnegative and have the sum $\mathcal C$, we obtain
+\[
+  \sum_{v\text{ known}}a_vL_{k_v}+\sum_ia_ip_i+m\sum_{v\text{ unseen}}L_{k_v}\ \leq\ 3m\,\mathcal C+\sum_{F\text{ known}}(c_F-3m)\,\ell_F+\sum_e(c_e-3m)\,\zeta_e .
+\]
+In the last sum only the edges with a known face on both sides have a term that is not $0$. On the other hand, the proof of Proposition~\ref{prop:angles} shows that
+\[
+  \tau\sum_{v\text{ known}}w_v\ \leq\ \sum_{F\text{ known}}2^{16}\Phi_F+(52-f)\,H+\sum_{v\text{ known}}(k_v-f_v)\,\lambda_v+\sum_{v\text{ unseen}}\bigl(k_v\,\lambda'_{k_v}-\tau\,w'_{k_v}\bigr) .
+\]
+We multiply this by $\sigma$ and add the two inequalities. For each $\zeta_e$ assign the term in $\omega$ to its own face and the term in $\omega^\prime$ to the other. Then the terms that belong to a known face $F$ are the expression that is bounded by $\Phi(g_{e_1},g_{e_2},g_{e_3})\leq m_F$, minus $b\,(c_F-3m)$. The terms that contain the degree of a known vertex $v$ are $\sigma(k_v-f_v)\,\lambda_v-a_vL_{k_v}$. This is $B_v$ if the degree is known, and at most $B_v+\sigma\eta_{k_v}$ otherwise. For an unseen vertex the terms are at most $U+\sigma\eta_{k_v}$. The numbers $\eta_{k_v}$ of all vertices without a known degree have the sum $\sum_jq_j\eta_j$.
+\end{proof}
+\section{Certificates for one triangulation}\label{sec:cert}
+
+Now we fix a triangulation $M$ with the vertices $0,\dots,27$, for instance one from the list of Proposition~\ref{prop:search}. We want to show that it is not the hull triangulation of a separated configuration, or to restrict the configurations for which it is.
+
+\subsection*{Boxes}
+We say that a separated configuration $Y$ \emph{realizes} $M$ if a hull triangulation of $Y$ has the same faces as $M$ or as the mirror image of $M$. A renumbered configuration $y_{s(0)},\dots,y_{s(27)}$ may realize $M$ although $Y$ does not. A \emph{box} $Q$ for $M$ assigns to every edge $e$ of $M$ an interval $[l_e,h_e]$, where $h_e=\infty$ is allowed. Finite endpoints are nonnegative multiples of $1/1024$. We can always intersect the intervals with $[0,3]$ by \eqref{eq:x}. We say that $Y$ \emph{lies in} the box $Q$ if $Y$ realizes $M$ and if all its edge coordinates satisfy $l_e\leq x_e\leq h_e$. The \emph{largest box} has the interval $[0,\infty)$ for every edge. By \eqref{eq:x} it contains every separated configuration that realizes $M$.
+
+\subsection*{One certificate}
+
+\begin{proposition}\label{prop:cert}
+Let $Q$ be a box for $M$.
+Let an integer $w_v$ be given for every vertex, integers $a_e,n_e,q_e$ for every edge with
+\[
+  a_e+n_ex+q_ex^2\geq0\qquad\text{for all $x$ in the interval of $e$ with $0\le x\le3$},
+\]
+an integer $b_{uv}=-b_{vu}$ for every directed edge, and an integer $m_F$ for every face $F$ of $M$. Suppose that for every face $F$ with the directed sides $e_1,e_2,e_3$ the triangle bound
+\[
+  \Phi(f_{e_1},f_{e_2},f_{e_3})\leq m_F,\qquad f_e=(w_u+w_v+a_e,\,n_e,\,q_e,\,b_{uv})\quad\text{for }e=uv,
+\]
+holds on the intervals that $Q$ gives to the three sides, and that
+\begin{equation}\label{eq:cert}
+  \sum_Fm_F\ <\ 2^{16}\cdot2\pi\sum_vw_v .
+\end{equation}
+Then no separated configuration lies in $Q$.
+\end{proposition}
+\begin{proof}
+Suppose that $Y$ lies in $Q$. If the hull triangulation of $Y$ is the mirror image of $M$, we reflect $Y$ in a plane through the origin. Inner products do not change. All faces are admissible triangles whose edge coordinates lie in the intervals, so $2^{16}\Phi_F\leq m_F$, and \eqref{eq:cert} contradicts \eqref{eq:basic}. Here we use Proposition~\ref{prop:basic} with $a_e+n_ex_e+q_ex_e^2$ instead of $n_ex_e+q_ex_e^2$. The proof is the same, since only the sign of this number for the coordinate $x_e$ of $Y$ is used.
+\end{proof}
+
+We call the numbers $w_v$, $a_e$, $n_e$, $q_e$, $b_{uv}$ and $m_F$ a \emph{certificate} that \emph{excludes} the box $Q$. To check it, the $52$ triangle bounds are verified with the tables of Section~\ref{sec:tile}, and the integers $m_F$ are added.
+One simple choice of signs is $w_v\leq0$, $a_e=0$ and $n_e,q_e\geq0$.
+The signed test also allows positive weights. It checks the polynomial
+at both endpoints, using $3$ for an infinite upper endpoint, and
+requires $n_e\ge0$ or $q_e\le0$. A concave polynomial has its minimum
+at an endpoint, and when $q_e>0$ and $n_e\ge0$ the polynomial is
+nondecreasing here.
+
+One can find candidate weights by linear programming. Fix the box and
+a table, impose sufficient linear sign constraints and bound the size
+of the coefficients to fix the scale. At the nodes use upper bounds on
+both possible endpoint products for each signed term. These are linear
+constraints on auxiliary variables and the real coefficients
+$w_v,a_e,n_e,q_e,b_{uv},m_F$. Maximize the right side of
+\eqref{eq:cert} minus the left. After scaling and rounding, recompute
+the integer face bounds and check every condition directly.
+
+\subsection*{Symmetries and steps}
+If the largest box cannot be excluded, we make it smaller. A \emph{symmetry} of $M$ is a permutation $g$ of the vertices that maps faces to faces, either all with the same or all with the opposite orientation. We say that $g$ \emph{preserves} the box $Q$ if the intervals of $e$ and $g(e)$ are the same for all edges $e$. If $Y$ lies in $Q$ and $g$ preserves $Q$, then the renumbered configuration $Y\circ g=(y_{g(0)},\dots,y_{g(27)})$ also lies in $Q$, since it realizes $M$, and its coordinate for the edge $e$ is the coordinate of $Y$ for $g(e)$. Let $G_Q$ be a set of symmetries that preserve $Q$ and that contains the identity.
+
+\begin{proposition}[steps]\label{prop:step}
+Let $Q$ be a box, $e$ an edge of $M$ and $t$ a multiple of $1/1024$ in the interval of $e$.
+\begin{enumerate}
+\item[(a)] Suppose that a certificate excludes the part of $Q$ in which $x_e\geq t$. If a separated configuration lies in $Q$, then it lies in the smaller box in which $x_{g(e)}\leq t$ for all $g\in G_Q$.
+\item[(b)] Suppose that a certificate excludes the part of $Q$ in which $x_{g(e)}\geq t$ for all $g\in G_Q$. If a separated configuration $Y$ lies in $Q$, then for some $g\in G_Q$ the configuration $Y\circ g$ lies in the smaller box in which $x_e\leq t$.
+\end{enumerate}
+Both statements remain true if $\geq$ and $\leq$ are exchanged.
+\end{proposition}
+\begin{proof}
+(a) If $Y$ lies in $Q$, then so does $Y\circ g$ for each $g\in G_Q$. Since $Y\circ g$ does not lie in the excluded part, its coordinate for $e$ is less than $t$. This is the coordinate of $Y$ for $g(e)$. (b) Since $Y$ does not lie in the excluded part, there is a $g\in G_Q$ such that the coordinate of $Y$ for $g(e)$ is less than $t$. Then $Y\circ g$ lies in $Q$, and its coordinate for $e$ is less than $t$.
+\end{proof}
+
+A step uses one certificate. It may shorten the interval of one edge or of several symmetric edges. If each step removes only a thin part, many steps may be needed. Narrower intervals can give sharper triangle bounds. If after some steps the whole box can be excluded, then $M$ is impossible.
+
+\subsection*{Divisions}
+Sometimes no part of a box can be excluded by one certificate. Then we divide the box and treat both parts.
+
+\begin{proposition}[divisions]\label{prop:split}
+Let $Q$ be a box, $e$ an edge of $M$ and $t$ a multiple of $1/1024$ in the interval of $e$. If a separated configuration $Y$ lies in $Q$, then one of the following two statements holds.
+\begin{enumerate}
+\item[(a)] $Y$ lies in the part of $Q$ in which $x_{g(e)}\leq t$ for all $g\in G_Q$.
+\item[(b)] For some $g\in G_Q$ the configuration $Y\circ g$ lies in the part of $Q$ in which $x_e\geq t$.
+\end{enumerate}
+The same is true if $\leq$ and $\geq$ are exchanged.
+\end{proposition}
+\begin{proof}
+If (a) fails, then the coordinate of $Y$ for $g(e)$ is greater than $t$ for some $g\in G_Q$. So (b) holds for this $g$.
+\end{proof}
+
+These operations give a finite tree of boxes. Its root is the largest box. A step has one child and a division has two. If every branch ends with a box that is excluded by a certificate, then $M$ is impossible. In part (a) we know a bound for all edges $g(e)$, in part (b) only for one of them, but in exchange we may choose which one.
+
+
+\subsection*{Checking a tree in parts}
+We need a slightly more general conclusion than exclusion. For two
+boxes $Q,R$, say that $Q$ leads into $R$ if every realization in $Q$
+can be relabelled to lie in $R$. Allow also a list of target boxes.
+The empty list means that no realization lies in $Q$.
+The steps above preserve this implication. So does replacing a target
+box by a larger box, or by its image under a verified symmetry.
+
+This explains how one can check a large tree in small parts. A part
+comes with its input box and a list of open ends. It proves that the
+input leads into that list. For each open end supply a proof for the
+subtree beginning there. Substitution gives a proof for the whole part.
+Induction from the leaves to the root accounts for every end, including
+ends which are deferred to a different calculation. The check at the
+root verifies that its intervals cover every realization. The number
+of parts has no bearing on this argument.
+
+\subsection*{Computing the triangle bounds}
+The trees of all triangulations together contain 72,035,114 certificates, and each of them asserts $52$ triangle bounds. We therefore arrange the comparison of the nodes in Proposition~\ref{prop:grid} so that little is left to compute for a single bound.
+
+There are eight tables, with $K$ between $48$ and $96$ and $m$ between $16$ and $48$. The certificate names the table for each of its triangle bounds. A coarse table has fewer nodes, and a fine table gives a better bound.
+
+The numbers $T_f(k,i)$ for the nodes of several consecutive levels are stored as the digits of one large integer. This integer is a combination of four stored integers, one for each of the functions $\omega$, $x\omega$, $x^2\omega$ and $x$, with the coefficients $W$, $n$, $q$ and $b$. A product with the coefficient zero is left out. We arrange the digits so that in the sum for the three sides each digit is one of the sums $T_{f_1}(k,i_1)+T_{f_2}(k,i_2)+T_{f_3}(k,i_3)$ with $i_1+i_2+i_3=m$. After the addition of a suitable constant in all digits, a single test of the leading bits shows whether all these sums are at most $m_F$. Bounds for the coefficients and for the entries of the tables ensure that no digit is carried over to the next one.
+
+On given intervals some nodes can be omitted, as explained after Proposition~\ref{prop:grid}. For this purpose the tables also contain, for every node, the bounds for $x_t$ from its neighbours. The nodes that are needed are found by the same kind of comparison, and levels without such a node are skipped. The three intervals $[0,3]$, $[0,\frac{614}{1024}]$ and $[\frac{614}{1024},3]$ occur especially often. For each of the $27$ triples of these intervals there is a shorter table. It has been verified once that the shorter table contains every node that is needed on these three intervals, with the same entries. For other intervals we choose for each side one of the three intervals that contains the interval of the box. A node that is needed for the box is also needed for the larger intervals, so it occurs in the shorter table. The remaining nodes of this table are omitted by a comparison with the intervals of the box itself.
+
+These arrangements do not change the integers that are compared. For each form of the test a general theorem in Lean says that a positive result implies the inequalities of Proposition~\ref{prop:grid} for all nodes that are needed. The first trees were compiled with a simpler form of the test, before all of these arrangements had been found. Thus the modules of the trees contain five forms of it, each with one arrangement more than the one before. The theorem that joins the parts of a tree accepts all five.
+
+\section{A vertex of degree 8}\label{sec:eight}
+Consider case (b) of Proposition~\ref{prop:degrees}. Let $h$ be the unique
+vertex of degree $8$. Its neighbours form a cycle of length eight.
+A chord of this cycle would give a triangle through $h$ which is not
+a face, contrary to Proposition~\ref{prop:clique}.
+Starting at $h$ removes the need to choose among competing centres.
+A choice of orientation and first neighbour gives a word of length eight
+on the alphabet $4,5,6,7$.
+
+\subsection*{The star with the second ring}
+The word tells us how many faces meet each neighbour. Thus we can
+apply the patch estimate to $h$ and its neighbours, using all faces
+incident to at least one of these vertices. To combine this bound with
+those for the other vertices, charge each face only according to the
+multiplicity allowed in the total cost. This calculation uses the
+counts of the four remaining degrees. They satisfy
+\[
+ \sum_{j=4}^7n_j=27,\qquad 2n_4+n_5=14+n_7 ,
+\]
+since $h$ contributes $-2$ to \eqref{eq:euler}.
+For each class the test covers the cyclic words, allowing rotations
+and reversal, and gives a list of possible starting stars.
+
+\subsection*{The search and the certificates}
+Begin with the eight faces at $h$ for each surviving word. The same
+extension argument as in Section~\ref{sec:search} applies, with the
+exceptional vertex already marked. The coverage theorem
+\lean{N28.words8o} supplies a starting word for any proposed hull.
+The search from these words gives a list of $1\,649$ entries.
+For each entry a certificate of Section~\ref{sec:cert} rules out
+every separated realization. Hence case (b) is impossible.
+
+\section{Vertices of degree 3 or 9, or two vertices of degree 8}\label{sec:exc}
+
+\subsection*{The words at the distinguished vertices}
+In case (c) start with the vertex of degree $9$. In case (d) use one
+of the two vertices of degree $8$ and distinguish whether the other
+is a neighbour. If it is, the second $8$ occurs in the word around the
+first. Otherwise the word uses only the four ordinary degrees.
+The tests for these three families use separate lists of words.
+For each family the proof shows that the word of any possible hull
+occurs among the starting words up to rotation and reversal.
+
+In case (e) the triangle formed by the neighbours of the vertex $z$ of
+degree $3$ needs special care. Its three sides bound the three faces
+at $z$ on one side. We cannot fill this cycle automatically with a
+single face. The only possible exception to the rule for three-cycles
+is this link, by Proposition~\ref{prop:clique}. Choose a neighbour of
+smallest degree in the link. Four of the six triples begin with $6$,
+the other two with $7$. For each triple the initial word test covers
+the degrees next to that neighbour, with $z$ and the two other
+neighbours of $z$ in their required positions. The remaining $24$
+vertices have degrees between $4$ and $7$.
+
+\subsection*{The search}
+The results below count entries of the respective output lists before
+the separate tests of the entries. Empty lists already give exclusions
+by completeness.
+\begin{center}
+\begin{tabular}{lr}\toprule
+Distinguished vertices & Entries\\\midrule
+One of degree $3$ & $0$\\
+One of degree $9$ & $0$\\
+Two adjacent vertices of degree $8$ & $0$\\
+Two nonadjacent vertices of degree $8$ & $7$\\\bottomrule
+\end{tabular}
+\end{center}
+A permutation and its inverse are checked against the face lists.
+Cyclic changes of the three corners are immaterial. An orientation
+reversal is allowed only if it applies to every face. For these
+seven entries the identity permutation works and the orientations
+agree. The corresponding box certificates exclude all seven.
+
+\subsection*{There are no 29 separated points}
+\begin{proposition}\label{prop:none}
+There is no separated configuration of $29$ points. In particular
+every separated configuration of $28$ points is saturated.
+\end{proposition}
+\begin{proof}
+By Section~\ref{sec:degrees} a separated configuration of $29$ points
+would be saturated. Its hull would have $54$ faces and $81$ edges.
+At this same value of $c_0$, separate certificates with marked vertices
+exclude degree $3$, degree at least $9$ and two vertices of degree $8$.
+Every three-cycle is a face. If there is one vertex of degree $8$,
+the cost bounds for its star with the second ring leave no word.
+With degrees $4$ to $7$ the class tests and search leave just one
+entry. A certificate excludes its whole box. This proves the first
+assertion, and adding one point proves the second.
+\end{proof}
+This short argument is included in the proof for $28$ points.
+It uses no theorem about the optimal configuration of $29$ points.
+
+\section{The triangulations that need a subdivision}\label{sec:hard}
+The ordinary list starts with the reference triangulation $M_0$.
+A tree may use a different numbering of the vertices. We check
+a permutation and a common orientation sign as in Section~\ref{sec:exc}.
+Under the permutation, a realization of one list of faces gives a
+realization of the other. The bounds on inner products and the
+conclusion up to congruence are invariant under this change.
+
+A single choice of weights can exclude a whole box when the face
+bounds are sufficiently strong. Otherwise the side intervals are
+shortened or divided as in Section~\ref{sec:cert}.
+A small interval may permit much better bounds on a face.
+It may also permit a quadratic convexity coefficient which would
+have the wrong sign on the full range. The table sums are computed
+again for the restricted intervals.
+
+\begin{proposition}\label{prop:others}
+For every entry of the ordinary list, either there is no separated
+realization or every realization with inner products at most $c^*$
+agrees with $\Xs$ on the core, up to an orthogonal transformation
+and a relabelling.
+\end{proposition}
+The distinction in this proposition allows the same conclusion to be
+used for a triangulation which is excluded outright and for one with
+a surviving neighbourhood. We describe the extra checks at the ends
+of the trees before completing its proof.
+
+\subsection*{Two triangulations excluded by a finer argument}
+Two trees each have an additional box. An end contained in this
+box can be closed by a separate proof of its emptiness. That proof uses the angle equations
+in inner products, as described below, with further divisions where
+needed. Here the bound on the inner products is still $c_0$.
+Containment in the additional box suffices, even when a branch
+reaches only a small part of it.
+
+\subsection*{Three triangulations leading to the reference}
+Three trees have target boxes. There are four targets for $M_0$,
+one for a second triangulation $M_1$ and two for a third
+triangulation $M_2$, with symmetries allowed.
+For all these targets it suffices to consider a configuration with
+inner products at most $c^*$. Some of the faces in the last two
+triangulations differ from those of the reference. We explain how to
+recover the missing information.
+
+\section{The neighbourhood of the optimum}\label{sec:near}
+Let $E_0$ denote the $72$ edges of $M_0$ disjoint
+from label $20$, and $p_{ij}^0$ the inner products formed from the
+decimal entries of Table~\ref{tab:points}. We say that $Y$ is
+\emph{near} the reference in this numbering if
+\begin{equation}\label{eq:near}
+ |\ip{y_i}{y_j}-p_{ij}^0|\le 843/10^6\qquad(ij\in E_0)
+\end{equation}
+and all $52$ oriented triples $ijk$ of $M_0$ have determinants
+$\det(y_i,y_j,y_k)$ of the same nonzero sign.
+This condition does not require $M_0$ to be the convex hull of $Y$.
+
+\subsection*{Bounds from the angle equations}
+To work inside a small box we pass from $x_e$ to the inner product
+$p_e=c_0-(1-c_0)x_e$. For any choice of weights $w_v$ we know
+\[
+ H(p)=\sum_{F}\sum_{v\in F}w_v A_{F,v}(p)=2\pi\sum_v w_v ,
+\]
+where $A_{F,v}$ is the spherical angle of $F$ at $v$.
+For example, the angle opposite an edge with inner product $x$ is
+$\arccos((x-yz)/\sqrt{(1-y^2)(1-z^2)})$ when the other products
+are $y,z$. A row of the certificate uses this equation to bound
+one end of an interval or to exclude a box.
+
+Here is the principle of the calculation. Subtract the value at an
+anchor whose weighted angle sum is known. Enclose the changes of the
+angles on each face by polynomial bounds with a rigorously bounded
+remainder. For the cubic bounds one uses the fact that on $[0,1]$
+the Bernstein polynomials $\binom3j t^j(1-t)^{3-j}$ are nonnegative
+and sum to one. Consequently a lower bound for every coefficient
+is a lower bound for the polynomial. The face tables separate
+contributions according to their edges. Sum the contributions of
+the two faces at each edge before estimating the sum over edges.
+If the resulting lower bound contradicts the prescribed angle sum
+on the portion being tested, that portion is empty.
+
+One pass applies several such rows to the same input box. Their
+conclusions hold simultaneously. The resulting intervals therefore
+still contain every possible solution. A tree of such passes and
+divisions can end in a contradiction on every branch, as for the two
+exclusions in Section~\ref{sec:hard}, or in boxes each satisfying a
+prescribed test. The proof checks the transition from the original
+box, the intermediate bounds and the test at every surviving end.
+
+\subsection*{Recovering the reference faces}
+In the three trees leading to the reference we can impose the upper
+bound $0.773230262338064$ before these passes, since $c^*$ is at most
+this number. For $M_0$ the end test gives \eqref{eq:near} and the
+orientation condition directly after renumbering. For $M_1$ and $M_2$
+the test uses common edges and faces. The error bound on the common
+core edges is $11000/10^8$. In the reference numbering, $M_1$ lacks
+the diagonal $(18,22)$. For the first target of $M_2$ we recover
+$(13,26)$, and for the second we recover both diagonals.
+The permutation for the first target of $M_2$ reverses the orientation
+on all $50$ common faces. The other six permutations preserve it.
+
+The following computation fills a missing triangle. At $v$ follow
+a known chain of consecutive faces from $q$ to $p$, and let $S$ be
+the sum of their angles at $v$. Put $a=\ip{v}{p}$, $b=\ip{v}{q}$ and
+$U=\sqrt{(1-a^2)(1-b^2)}$. Projection onto the tangent plane gives,
+in the positive orientation,
+\[
+ \ip{p}{q}=ab+U\cos S,\qquad \det(v,p,q)=-U\sin S .
+\]
+Indeed the normalized projections are unit vectors in that plane
+and the oriented angle from the projection of $q$ to that of $p$
+is $S$ modulo $2\pi$. Reversing orientation changes the determinant
+sign. Comparing the sum $S$ with its value at the reference, we bound the change of each angle using the derivatives of Section~\ref{sec:angle}. Interval bounds for the resulting sine and cosine expressions recover the missing
+product and the sign of the new face. Repeating the operation gives
+\eqref{eq:near} with the required signs in each case.
+
+\section{The core and the free point}\label{sec:free}
+Delete point $20$ from $M_0$. The six faces at this point disappear.
+The rim of the resulting hole, read in one direction, is
+\[
+ 0,\ 24,\ 9,\ 8,\ 1,\ 27,\ 0 .
+\]
+The $72$ remaining edges are the edges in \eqref{eq:near}.
+Insert the three diagonals $(0,1)$, $(0,9)$ and $(1,9)$. This gives a triangulation
+$M^*$ of the core with $75$ edges and $50$ faces. Its $52$ contact
+edges leave $23$ other edges.
+
+Apply the closing computation of Section~\ref{sec:near} first at $24$,
+then at $27$ and $8$. This gives the three products and the signs of
+the triangles $(24,0,9)$, $(27,1,0)$ and $(8,9,1)$.
+A fourth application, at $0$, checks the sign of the central face
+$(0,1,9)$ even though its three products are now known.
+The certificate permits the larger error $10116/10^6$ from the table
+on these diagonals. A common sign for the old and new faces and the
+product bounds suffice for what follows. In particular we no longer
+need information about the distances from $y_{20}$.
+
+\section{Close to the best configuration and the equations of the angles}\label{sec:angle}
+We compare the cores of $Y$ and $\Xs$ on $M^*$. Assume the
+reference of Section~\ref{sec:exist} exists, $Y$ is near it in the
+sense of Section~\ref{sec:near}, and $d(Y)\ge d^*$.
+For a core edge $e=\{i,j\}$ define the change in inner product by
+\begin{equation}\label{eq:delta}
+  \delta_e=\ip{y_i}{y_j}-\ip{x^*_i}{x^*_j}.
+\end{equation}
+Since $d(Y)\ge d^*$,
+\begin{equation}\label{eq:sign}
+  \delta_e\leq0\qquad\text{for every contact }e .
+\end{equation}
+
+\emph{The angle sums.} We first verify the angle sums for the two cores. The reference determinants are positive by the table bounds, and those for $Y$ have a common nonzero sign. The faces at a vertex $v$ follow each other in a cycle, and each of them has a positive angle. The common sign makes all turns in the cycle go in the same direction. The last turn returns to the first edge, so the sum of the angles is a positive multiple of $2\pi$. The computation gives upper bounds for the angles throughout the prescribed intervals. The checker uses either a strict bound of $120^\circ$ or the trivial strict bound of $180^\circ$. Only the angle at $27$ in $(27,1,0)$ uses the larger allowance. At each vertex twice the number of angles plus the number needing the larger bound is at most $12$. Hence the sum is less than $4\pi$ and must be $2\pi$.
+\subsection*{The angle as a function of the inner products}
+Let $a,b,c$ be the corners of a spherical triangle and
+\[
+  x=\ip{b}{c},\qquad y=\ip{a}{b},\qquad z=\ip{a}{c},\qquad D=1+2xyz-x^2-y^2-z^2 .
+\]
+Here $D$ is the square of the determinant of the three vectors, positive for the oriented faces under consideration. Let $A$, $B$, $C$ be the angles at $a$, $b$, $c$. The cosine law gives $\cos A=(x-yz)/\sqrt{(1-y^2)(1-z^2)}$ and similar formulas for $B$ and $C$. We consider a weighted sum $w_aA+w_bB+w_cC$ and need its derivative with respect to the inner product $x$ of one side.
+
+\begin{lemma}\label{lem:deriv}
+With $y$ and $z$ fixed,
+\begin{equation}\label{eq:deriv}
+  \frac{\partial}{\partial x}\bigl(w_aA+w_bB+w_cC\bigr)=\frac{1}{\sqrt D}\Bigl(w_b\,\frac{y-xz}{1-x^2}+w_c\,\frac{z-xy}{1-x^2}-w_a\Bigr).
+\end{equation}
+\end{lemma}
+\begin{proof}
+We have $\sin A=\sqrt D/\sqrt{(1-y^2)(1-z^2)}$, because $(1-y^2)(1-z^2)-(x-yz)^2=D$. So $\partial A/\partial x=-1/\sqrt D$. For $B$ we differentiate $\cos B=(z-xy)/\sqrt{(1-x^2)(1-y^2)}$ and get
+\[
+  -\sin B\,\frac{\partial B}{\partial x}=\frac{-y(1-x^2)+x(z-xy)}{(1-x^2)^{3/2}(1-y^2)^{1/2}}=-\frac{y-xz}{(1-x^2)^{3/2}(1-y^2)^{1/2}} .
+\]
+With $\sin B=\sqrt D/\sqrt{(1-x^2)(1-y^2)}$ this gives $\partial B/\partial x=(y-xz)/((1-x^2)\sqrt D)$. The formula for $C$ follows by exchanging $y$ and $z$.
+\end{proof}
+
+\subsection*{A linear relation for every choice of weights}
+Let real weights $w_v$ be given for the vertices of $M^*$. For a configuration $Z$ with the oriented core faces of $M^*$ let $H(Z)$ be the sum of $w_v$ times the angle at $v$, over all corners of all faces. The angles at each vertex have the sum $2\pi$, for $Y$ and for $\Xs$. Hence
+\begin{equation}\label{eq:sameH}
+  H(Y)=2\pi\sum_vw_v=H(\Xs).
+\end{equation}
+The sum $H$ is a function of the inner products of the edges, and it changes along a path from $\Xs$ to $Y$ according to Lemma~\ref{lem:deriv}.
+
+The path is chosen as follows. We vary the inner products $p_e$ of the edges, and each face is considered separately as a spherical triangle with three given inner products. First the inner products of all edges that are not contacts change linearly from the values for $\Xs$ to the values for $Y$, while the contacts keep the value $c^*$. Then the inner products of the contacts change linearly.
+
+\begin{proposition}\label{prop:angle}
+Suppose that $D>0$ for all faces along the path. Then for each choice of the weights there are numbers $J_e$ such that
+\begin{equation}\label{eq:relation}
+  \sum_eJ_e\,\delta_e=0 .
+\end{equation}
+Here $J_e$ is a mean value of the sum of the two expressions \eqref{eq:deriv} for the two faces at $e$, where $x$ is the inner product of $e$ itself, taken over the points of that part of the path assigned to $e$, even if $\delta_e=0$.
+\end{proposition}
+\begin{proof}
+The difference $H(Y)-H(\Xs)=0$ is the integral of the derivative of $H$ along the path. On its first part the derivative with respect to the parameter is the sum over the edges $e$ that are not contacts of $\delta_e$ times $\partial H/\partial p_e$, on the second part it is the corresponding sum over the contacts. The number $\partial H/\partial p_e$ is the sum of \eqref{eq:deriv} for the two faces that contain $e$. So we can take for $J_e$ the integral of $\partial H/\partial p_e$ over the part of the path assigned to $e$, with the parameter running from $0$ to $1$.
+\end{proof}
+
+If we know intervals for all $\delta_e$, we can compute an interval that contains $J_e$. (To pass from a table product to a reference product we allow $61\cdot10^{-12}$, since each coordinate error is below $10^{-11}$ and each exact coordinate has absolute value at most one.) For this we need the range of \eqref{eq:deriv} on a product of three intervals for $x,y,z$. We describe the computation, since it must be sharp enough. The function $D$ is concave in each of its three variables. So its minimum is attained at one of the $8$ corners, and since its second derivative in each variable is $-2$, its maximum exceeds the maximum over the corners by at most $\frac14$ of the sum of the squares of the three lengths. For fixed $y,z$ the bracket in \eqref{eq:deriv} is a quotient of two quadratic polynomials in $x$, with the denominator $1-x^2$. On the interval $[x_1,x_2]$ we write both polynomials in the Bernstein basis $(1-s)^2$, $2s(1-s)$, $s^2$ with $x=(1-s)x_1+sx_2$. The coefficients of $1-x^2$ are $1-uv$ with $(u,v)=(x_1,x_1),(x_1,x_2),(x_2,x_2)$, and they are positive. Therefore the quotient is a weighted mean of the three quotients of the coefficients,
+\begin{equation}\label{eq:control}
+  w_b\,\frac{2y-(u+v)z}{2(1-uv)}+w_c\,\frac{2z-(u+v)y}{2(1-uv)}-w_a .
+\end{equation}
+These are affine in $y$ and $z$, so it is enough to take the ends of the intervals for $y$ and $z$. Together these $12$ numbers enclose the bracket. The check allows subdivision of each part of the path. Here it uses one interval for each part.
+\subsection*{Uniqueness in a neighbourhood}
+\begin{proposition}\label{prop:unique}
+If $Y$ is near the reference and $d(Y)\ge d^*$, an orthogonal
+transformation carries $x_i^*$ to $y_i$ for every $i\ne20$.
+\end{proposition}
+\begin{proof}
+The checks use the intervals of Sections~\ref{sec:near} and~\ref{sec:free},
+allowing also for the error in the reference table when passing to
+$\delta_e$. They bound $D$ away from zero along the path.
+There is one choice of weights for all contacts and one for each
+of the other $23$ edges. Number the choices $r=0,\ldots,23$.
+Each gives $\sum_e J_e^{(r)}\delta_e=0$. Let $r(e)=0$ for a contact
+and otherwise let $r(e)$ be the index belonging to the edge.
+The interval computation verifies the following strict inequalities.
+\begin{equation}\label{eq:dominant}
+  J^{(r(e))}_e\ >\ \sum_{r\neq r(e)}\bigl|J^{(r)}_e\bigr|\qquad\text{for every edge }e .
+\end{equation}
+Now let $t_0=-1$, and for $r\geq1$ let $t_r=\pm1$ be the sign of $\delta_e$ for the edge $e$ to which the row $r$ belongs ($t_r=1$ if $\delta_e=0$). By \eqref{eq:sign} we have $t_{r(e)}\delta_e=|\delta_e|$ for all edges, also for the contacts. Multiplying the relations by $t_r$ and adding gives
+\[
+  0=\sum_e\delta_e\sum_rt_rJ^{(r)}_e\ \geq\ \sum_e|\delta_e|\Bigl(J^{(r(e))}_e-\sum_{r\neq r(e)}\bigl|J^{(r)}_e\bigr|\Bigr).
+\]
+All terms on the right are nonnegative, so all are $0$. By \eqref{eq:dominant} all $\delta_e$ are $0$.
+
+\emph{From the edges to the points.} Start with the face $(a,b,c)=(0,1,9)$ of $M^*$. The points $y_a,y_b,y_c$ have the same inner products as $x^*_a,x^*_b,x^*_c$. So there is a unique orthogonal transformation $U$ that maps the second triple to the first. If two points $u,v$ of a face $uvw$ are already known to satisfy $y_u=Ux^*_u$ and $y_v=Ux^*_v$, then the inner products of $y_w$ with $y_u$ and $y_v$ and the orientation of the face determine $y_w$, and $y_w=Ux^*_w$. The sign of $\det U$ is fixed by the initial face and accounts for a possible reversal on every face. The checked order of the faces reaches all vertices of the core in this way.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:others}]
+Use the tree for each entry, transporting its result by the checked
+permutation. A tree with no open end excludes the entry. For the three
+trees with surviving targets, Section~\ref{sec:near} puts any realization
+with $d(Y)\ge d^*$ into the stated neighbourhood after relabelling.
+Proposition~\ref{prop:unique} now gives agreement on the core.
+\end{proof}
+
+\section{The best configuration exists}\label{sec:exist}
+\subsection*{The equations}
+We construct the reference independently of the search. Work first
+with the $27$ points of the core. To eliminate rotations put the point
+with label $14$ on the first coordinate axis and put the point with
+label $23$ in the plane of the first two axes. There are
+$1+2+25\cdot3=78$ coordinate variables and one unknown common inner
+product $c$. The equations are
+\[
+ \ip{x_i}{x_i}=1\quad(i\ne20),\qquad
+ \ip{x_i}{x_j}=c\quad(ij\text{ a contact in Table~\ref{tab:contacts}}).
+\]
+Thus $27+52=79$ equations determine a square system
+$F(\eta)=0$ in $79$ variables. Each component has at most three
+quadratic terms and an affine part.
+
+\subsection*{An exact solution near an approximate one}
+Let $\bar\eta$ be an approximate solution with $24$ decimal places, $\rho=2\cdot10^{-24}$, $J$ the matrix of the derivatives of $F$ at $\bar\eta$, and $B$ an approximate inverse of $J$ with $7$ decimal places. We use the maximum norm $|\cdot|$ on $\R^{79}$. Rational arithmetic verifies the following bounds.
+\begin{enumerate}
+\item[(i)] in every row of $1-BJ$ the sum of the absolute values is at most $\frac14$.
+\item[(ii)] in every row of $B$ the sum of the absolute values is at most $133$, and $24\cdot133\,\rho\leq1$.
+\item[(iii)] $|B\,F(\bar\eta)|\leq\rho/2$.
+\end{enumerate}
+
+\begin{lemma}\label{lem:fixed}
+Under these conditions there is an $\eta$ with $|\eta-\bar\eta|\leq\rho$ and $F(\eta)=0$.
+\end{lemma}
+\begin{proof}
+We show that $T(\eta)=\eta-B\,F(\eta)$ is a contraction of the ball $|\eta-\bar\eta|\leq\rho$. Let $u$ and $v$ be in the ball. For a product of two coordinates $p$ and $q$ we have
+\[
+  p_uq_u-p_vq_v=\bar p\,(q_u-q_v)+\bar q\,(p_u-p_v)+(p_u-\bar p)(q_u-q_v)+(q_v-\bar q)(p_u-p_v),
+\]
+where the first two terms belong to the derivative at $\bar\eta$ and the sum of the last two is at most $2\rho|u-v|$ in absolute value. Hence $|F(u)-F(v)-J(u-v)|\leq6\rho|u-v|$. Since
+\[
+  T(u)-T(v)=(1-BJ)(u-v)-B\bigl(F(u)-F(v)-J(u-v)\bigr),
+\]
+we get $|T(u)-T(v)|\leq(\frac14+6\cdot133\,\rho)|u-v|\leq\frac12|u-v|$ by (i) and (ii). Moreover $|T(\bar\eta)-\bar\eta|\leq\rho/2$ by (iii). So $T$ maps the ball into itself and is a contraction. It has a fixed point $\eta$, and there $B\,F(\eta)=0$. By (i) the matrix $BJ$ is invertible, hence also $B$, and $F(\eta)=0$.
+\end{proof}
+
+The rational matrix for the change of coordinates in the certificate
+is checked to be orthogonal. Applying it to the solution gives the
+bounds of Table~\ref{tab:points} for the core and the stated bounds
+on $c^*$. Direct interval tests put every other inner product in
+the core strictly below $c^*$. A rational unit vector supplies $x_{20}^*$.
+Its products with the other points, computed from the rounded table,
+are at most $0.773188$. Allowing $10^{-10}$ for the error in a product
+still leaves a margin greater than $1/25000$ below $c^*$.
+By Cauchy--Schwarz, moving this point by Euclidean distance at most
+$1/25000$ changes any such product by at most that much.
+
+\subsection*{Conclusion}
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The construction gives the coordinates, the contacts and the interval
+for $c^*$. To check the angle bounds one encloses the cosine at two
+rational arguments in radians using its Taylor polynomial with remainder,
+and compares the conversion to degrees using bounds for $\pi$.
+As $(0,4)$ is a contact, $d(\Xs)=\arccos c^*$.
+
+Let $d(Y)\ge d^*$. Proposition~\ref{prop:none} gives saturation at $c_0$.
+Proposition~\ref{prop:degrees} and Sections~\ref{sec:eight} and~\ref{sec:exc}
+leave case (a). Propositions~\ref{prop:search} and~\ref{prop:others}
+then identify the core up to congruence. The remaining point belongs
+to $A$ in this numbering and coordinate system. Conversely, every
+choice in $A$ gives all distances at least $d^*$, and the unchanged
+pair $(0,4)$ makes the least distance exactly $d^*$. This proves
+both optimality and the classification of equality.
+\end{proof}
+
+\section{The proof in Lean}\label{sec:lean}
+\subsection*{The main theorem}
+The statement of \lean{Tammes28.tammes_28_points} uses only Mathlib.
+Its proof starts from \lean{N28.tammes28}. The library expresses
+separation and contacts by inner products. The lemmas in
+\lean{Tammes.LeastDistance} convert these statements to angular distances.
+
+\subsection*{General theorems and computations}
+A certificate is a collection of integers together with a test.
+A general theorem says what follows if the test returns true.
+For example the implication from the node inequalities to a bound
+on every admissible triangle is proved once for arbitrary side functions.
+For given coefficients it remains to evaluate the integer comparisons.
+The same separation between a general argument and the data applies
+to the search, the trees of boxes and the local proof. A proposed list
+of triangulations alone would prove no completeness statement.
+
+\subsection*{Names}
+The following declarations give short routes into the proof.
+\begin{center}\small
+\begin{tabular}{@{}lp{.48\linewidth}@{}}\toprule
+Declaration & Content\\\midrule
+\lean{N28.No29.none29} & Exclusion of $29$ points at $c_0$\\
+\lean{N28.cases} & The five degree cases\\
+\lean{N28.search} & The search with degrees $4$ to $7$\\
+\lean{N28.search8}, \lean{N28.search9} & One exceptional high degree\\
+\lean{N28.search88}, \lean{N28.Oct.search3} & Two degrees $8$ or one degree $3$\\
+\lean{N28.Good28} & Required conclusion for a listed map\\
+\lean{N28.ClipTabs.valid} & The shorter tables for $27$ triples of intervals\\
+\lean{N28.good_of_leaves} & Reduction to the neighbourhood\\
+\lean{N28.local_unique} & Uniqueness on the core\\
+\lean{N28.exists_X} & Construction of the reference\\
+\lean{N28.tammes28_of_ordinary} & Reduction to the ordinary list\\
+\lean{N28.ref}, \lean{N28.goodL} & Proposition~\ref{prop:others} for the ordinary list\\
+\lean{N28.tammes28} & The theorem in terms of inner products\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{The proof of Liehr}
+The starting point is Lukas Liehr's computer-assisted proof for $28$
+points~\cite{Liehr}. The two proofs use the same reference configuration
+and the same idea of bounding a weighted sum one triangle at a time.
+The paper organizes its enumeration by degree patterns and reductions
+of triangulations. Here the search extends partial triangulations from
+stars and checks every exclusion in Lean. The exclusion of $29$ separated
+points uses the cutoff of the present proof throughout. The local
+construction fixes three coordinates to remove the freedom of rotation.
+These differences matter when comparing the numerical tests of the two
+proofs.
+
+\begin{thebibliography}{9}
+\bibitem{Liehr} L.~Liehr, \emph{The Tammes problem for $N=28$. The best known configuration is optimal},
+\href{https://github.com/lukasliehr/Tammes}{computer-assisted proof for $28$ points}.
+\end{thebibliography}
+\end{document}

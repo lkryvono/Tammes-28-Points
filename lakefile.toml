@@ -1,0 +1,44 @@
+name = "Tammes28"
+version = "0.1.0"
+defaultTargets = ["Showcase28", "Showcase28_WithProofs"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "db584cd6d46c92f209a44c0f1c829460d327499d"
+
+# The linters comment on the style of the code only. Errors and the use of `sorry` are reported as always.
+[leanOptions]
+linter.all = false
+
+# The statement of the main theorem, with Mathlib as its only import.
+[[lean_lib]]
+name = "Showcase28"
+
+# The same statement with its proof, which imports the libraries below.
+[[lean_lib]]
+name = "Showcase28_WithProofs"
+
+# The general library covers spherical triangulations, tables of
+# angles, prices of the stars of the vertices, the search, the checkers of the certificates and their
+# soundness theorems, local uniqueness.
+[[lean_lib]]
+name = "Tammes"
+srcDir = "LeanCode"
+globs = ["Tammes.+"]
+
+# The proof for 28 points includes the modules stored in LeanCode/N28 and the data modules
+# which unpack.py writes into this folder from the archives of Certificates.
+[[lean_lib]]
+name = "N28"
+srcDir = "LeanCode"
+globs = ["N28.+"]
+
+# Compiling the readers for the search data speeds up the build. The kernel checks every theorem
+# about the numbers they read. Keep this entry last.
+[[lean_lib]]
+name = "TammesText"
+srcDir = "LeanCode"
+roots = ["Tammes.WideTable", "Tammes.GenText", "Tammes.WideTextW", "Tammes.WideTableW", "Tammes.WideTextF",
+  "Tammes.BigText", "Tammes.BigText2", "Tammes.ColBulkText", "Tammes.LaneG"]
+precompileModules = true

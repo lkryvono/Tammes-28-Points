@@ -1,0 +1,4 @@
+# Every file is stored and checked out byte for byte to preserve the hashes in the manifests.
+* -text
+*.pdf binary
+*.xz binary -delta
